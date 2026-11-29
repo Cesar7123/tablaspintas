@@ -1,0 +1,194 @@
+"use client";
+
+import { MouseEvent, useEffect, useRef, useState } from "react";
+import { Maximize2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { renderPdfPage, PdfSource } from "@/lib/pdf-render";
+import type { CertificatePoint } from "@/lib/api";
+import { CertificateLocatorModal } from "./CertificateLocatorModal";
+
+export type Placement = {
+  name: CertificatePoint | null;
+  signature: CertificatePoint | null;
+  date: CertificatePoint | null;
+};
+
+type Target = keyof Placement;
+
+const TARGETS: { key: Target; label: string; color: string }[] = [
+  { key: "name", label: "Nombre", color: "bg-[#C94A46] text-white" },
+  { key: "signature", label: "Firma", color: "bg-[#F0B23E] text-[#34221b]" },
+  { key: "date", label: "Fecha", color: "bg-[#7BA45B] text-white" },
+];
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+const round = (value: number) => Math.round(value * 10000) / 10000;
+
+type CertificatePlacerProps = {
+  source: PdfSource;
+  placement: Placement;
+  onChange: (placement: Placement) => void;
+  disabled?: boolean;
+};
+
+export function CertificatePlacer({ source, placement, onChange, disabled = false }: CertificatePlacerProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const [target, setTarget] = useState<Target>("name");
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [locatorOpen, setLocatorOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatus("loading");
+    if (!canvasRef.current) return;
+    renderPdfPage(source, canvasRef.current, 1.4)
+      .then(() => {
+        if (!cancelled) setStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [source]);
+
+  const place = (event: MouseEvent<HTMLDivElement>) => {
+    if (disabled || status !== "ready") return;
+    const rect = surfaceRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const point = {
+      x: round(clamp((event.clientX - rect.left) / rect.width)),
+      y: round(clamp((event.clientY - rect.top) / rect.height)),
+    };
+    onChange({ ...placement, [target]: point });
+  };
+
+  const setCoordinate = (axis: keyof CertificatePoint, percent: string) => {
+    const current = placement[target] ?? { x: 0.5, y: 0.5 };
+    const value = clamp((Number(percent) || 0) / 100);
+    onChange({ ...placement, [target]: { ...current, [axis]: round(value) } });
+  };
+
+  const selected = placement[target];
+
+  return (
+    <div className="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-semibold">Ubicación en el certificado</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => setLocatorOpen(true)}
+          >
+            <Maximize2 aria-hidden />
+            Abrir ventana para ubicar
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Elige el campo a ubicar (nombre, firma o fecha) y haz clic sobre la página 1 del PDF. También
+          puedes escribir los porcentajes (0 a 100) en los campos inferiores.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Campo a ubicar">
+        {TARGETS.map((item) => (
+          <Button
+            key={item.key}
+            type="button"
+            variant={target === item.key ? "brand" : "outline"}
+            size="sm"
+            aria-pressed={target === item.key}
+            onClick={() => setTarget(item.key)}
+          >
+            Ubicar {item.label.toLowerCase()}
+            {placement[item.key] ? " ✓" : ""}
+          </Button>
+        ))}
+      </div>
+      <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-md border border-input bg-[#F4EADC]">
+        <div
+          ref={surfaceRef}
+          onClick={place}
+          className={cn("relative", status === "ready" && !disabled ? "cursor-crosshair" : "cursor-default")}
+        >
+          <canvas ref={canvasRef} className={cn("block h-auto w-full", status !== "ready" && "invisible")} />
+          {status === "loading" && (
+            <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
+              Cargando vista previa…
+            </p>
+          )}
+          {TARGETS.map((item) => {
+            const point = placement[item.key];
+            if (!point || status !== "ready") return null;
+            return (
+              <span
+                key={item.key}
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-sm px-2 py-0.5 font-subtitle text-[11px] uppercase tracking-wide shadow-sm",
+                  item.color,
+                )}
+                style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
+              >
+                {item.label}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      {status === "error" && (
+        <p role="alert" className="text-sm font-semibold text-destructive">
+          No se pudo mostrar la vista previa del PDF. Puedes ubicar los campos con los porcentajes de abajo.
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="placement-x">Posición horizontal (%)</Label>
+          <Input
+            id="placement-x"
+            type="number"
+            min={0}
+            max={100}
+            step={0.1}
+            disabled={disabled}
+            value={selected ? round(selected.x * 100) : ""}
+            placeholder="Sin ubicar"
+            onChange={(event) => setCoordinate("x", event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="placement-y">Posición vertical (%)</Label>
+          <Input
+            id="placement-y"
+            type="number"
+            min={0}
+            max={100}
+            step={0.1}
+            disabled={disabled}
+            value={selected ? round(selected.y * 100) : ""}
+            placeholder="Sin ubicar"
+            onChange={(event) => setCoordinate("y", event.target.value)}
+          />
+        </div>
+      </div>
+      {locatorOpen && (
+        <CertificateLocatorModal
+          source={source}
+          placement={placement}
+          onApply={(nextPlacement) => {
+            onChange(nextPlacement);
+            setLocatorOpen(false);
+          }}
+          onClose={() => setLocatorOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

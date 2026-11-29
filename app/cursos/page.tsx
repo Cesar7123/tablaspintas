@@ -1,26 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { InteriorHeader } from "@/components/organisms/InteriorHeader";
-import { api, Course } from "@/lib/api";
+import { CourseCard } from "@/components/molecules/CourseCard";
+import { useCoursesStore } from "@/lib/course-store";
+import { toCourseCard } from "@/lib/course-card";
 
 export default function CoursesCatalogPage() {
-  const [courses, setCourses] = useState<Course[]>([]);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sort, setSort] = useState("newest");
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const fetchCourses = useCoursesStore((state) => state.fetchCourses);
 
   useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const query = useMemo(() => {
     const params = new URLSearchParams({ limit: "24", sort });
-    if (search.trim()) params.set("search", search.trim());
-    setLoading(true);
-    api
-      .courses(params.toString())
-      .then((data) => setCourses(data.courses))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [search, sort]);
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    return params.toString();
+  }, [debouncedSearch, sort]);
+
+  const entry = useCoursesStore((state) => state.entries[query]);
+  const courses = useMemo(() => entry?.courses ?? [], [entry]);
+  const loading = !entry && !error;
+
+  useEffect(() => {
+    let active = true;
+    setError("");
+    fetchCourses(query).catch((err: unknown) => {
+      if (active) setError(err instanceof Error ? err.message : "No se pudieron cargar los cursos.");
+    });
+    return () => {
+      active = false;
+    };
+  }, [query, fetchCourses]);
 
   return (
     <>
@@ -66,24 +83,8 @@ export default function CoursesCatalogPage() {
           <p className="form-status">No encontramos cursos con esos filtros.</p>
         )}
         <div className="catalog-grid">
-          {courses.map((course) => (
-            <a className="course-card" href={`/cursos/${course.id}`} key={course.id}>
-              <div className="course-card-image">
-                {course.thumbnail_url ? (
-                  <img src={course.thumbnail_url} alt={course.title} />
-                ) : (
-                  <span>Tablas Pintas</span>
-                )}
-              </div>
-              <div className="course-card-copy">
-                <span className="eyebrow mustard-text">
-                  {course.tags?.join(" · ") || "Curso en vivo"}
-                </span>
-                <h2>{course.title}</h2>
-                <p>{course.subtitle || course.description}</p>
-                <strong>${Number(course.price_mxn).toLocaleString("es-MX")} MXN</strong>
-              </div>
-            </a>
+          {courses.map((course, index) => (
+            <CourseCard key={course.id} course={toCourseCard(course, index)} index={index} />
           ))}
         </div>
       </main>

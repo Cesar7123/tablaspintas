@@ -6,6 +6,7 @@ import { Navigation } from "@/components/organisms/Navigation";
 import { ProfileForm } from "@/components/organisms/ProfileForm";
 import { AuthUser, useAuth } from "@/components/auth/AuthContext";
 import { api, Certificate } from "@/lib/api";
+import { CertificateDownload } from "@/components/organisms/CertificateDownload";
 
 export default function ProfilePage() {
   const { user, isLoading, isInitialized, logout } = useAuth();
@@ -93,15 +94,17 @@ export default function ProfilePage() {
               certificates.map((certificate) => (
                 <div className="security-row" key={certificate.id}>
                   <span>
-                    <strong>{certificate.course_title}</strong>
+                    <strong>{certificate.course_title || certificate.certificate_code}</strong>
                     <small>
                       {certificate.certificate_code} ·{" "}
                       {new Date(certificate.issued_at).toLocaleDateString("es-MX")}
                     </small>
                   </span>
-                  <a href={certificate.pdf_url} target="_blank" rel="noreferrer">
-                    Descargar
-                  </a>
+                  <CertificateDownload
+                    certificate={certificate}
+                    label="Descargar"
+                    className="inline-flex min-h-11 items-center rounded-lg bg-[#8C5A32] px-4 py-2 font-display text-sm font-semibold text-white hover:bg-[#734a28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C5A32] disabled:cursor-wait disabled:opacity-60"
+                  />
                 </div>
               ))
             ) : (

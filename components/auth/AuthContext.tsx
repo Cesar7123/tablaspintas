@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useEffect } from "react";
 import { AuthUser, useAuthStore } from "@/lib/auth-store";
-import { ApiUser } from "@/lib/api";
+import { ApiUser, ACCESS_TOKEN_STORAGE_KEY, setAccessToken } from "@/lib/api";
+
+const AUTH_STORAGE_KEY = "tablas-pintas-auth";
 
 export type { AuthUser } from "@/lib/auth-store";
 export { isAdmin } from "@/lib/auth-store";
@@ -33,6 +35,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void restoreSession();
   }, [restoreSession]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === AUTH_STORAGE_KEY) void useAuthStore.persist.rehydrate();
+      if (event.key === ACCESS_TOKEN_STORAGE_KEY) setAccessToken(event.newValue);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
 }

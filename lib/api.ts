@@ -5,6 +5,32 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://localhost:30
   "",
 );
 
+export function resolveAssetUrl(value?: string | null) {
+  if (!value) return "";
+  if (/^(blob:|data:)/i.test(value)) return value;
+
+  const appIsLocal =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  const apiOrigin = new URL(API_URL).origin;
+  const base = appIsLocal ? "http://localhost:3000" : apiOrigin;
+
+  try {
+    const url = new URL(value, base);
+    if (
+      appIsLocal &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+    ) {
+      url.protocol = "http:";
+      url.hostname = "localhost";
+      url.port = "3000";
+    }
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
 export type ApiUser = {
   id: string;
   email: string;
@@ -36,7 +62,9 @@ export type Course = {
   duration_days: number;
   thumbnail_url?: string;
   images?: string[];
-  course_content?: { title: string; description: string }[];
+  help_material_available?: boolean;
+  certificate_layout?: CertificateLayout | null;
+  course_content?: CourseModule[];
   whats_included?: { title: string; description: string }[];
   occupancy: number;
   google_meet_link?: string;
@@ -49,17 +77,74 @@ export type Course = {
   comments?: CommentItem[];
 };
 
+export type CheckoutResponse = {
+  checkout_url: string;
+  checkout_session_id?: string;
+  checkout_order_id?: string;
+  expires_at?: string;
+};
+
+export type AdminCourse = Course & {
+  help_material_url?: string;
+  pdf_base_certificate?: string;
+};
+
+export type CourseModule = {
+  title: string;
+  description: string;
+  duration_minutes?: number;
+};
+
+export type CertificatePoint = { x: number; y: number };
+
+export type CertificateLayout = {
+  page: number;
+  name: CertificatePoint;
+  signature: CertificatePoint;
+  date: CertificatePoint;
+};
+
+export type CoursePayload = Partial<Course> & {
+  tag_ids?: string[];
+  images_keep?: string[];
+  help_material_url?: string;
+  pdf_base_certificate?: string;
+};
+
+export type UploadFiles = Record<string, File | File[] | null | undefined>;
+
+export type Faq = {
+  id: string;
+  question: string;
+  answer: string;
+  position: number;
+  published?: boolean;
+};
+
 export type CommentItem = {
   id: string;
   user_name: string;
+  user_id?: string;
+  is_own?: boolean;
   comment: string;
   rating?: number;
   is_verified_purchase?: boolean;
   created_at: string;
 };
 
+export type CourseCommentsResponse = {
+  comments: CommentItem[];
+  pagination?: {
+    current_page: number;
+    total_count: number;
+    total_pages?: number;
+  };
+  average_rating?: number;
+};
+
 export type Enrollment = Course & {
-  status: "active" | "completed" | "expired";
+  course_id?: string;
+  status: "pending" | "active" | "completed" | "expired";
   enrolled_at: string;
   access_until: string;
   attended_live_session: boolean;
@@ -68,10 +153,10 @@ export type Enrollment = Course & {
 
 export type Certificate = {
   id: string;
-  course_id: string;
-  course_title: string;
+  course_id?: string;
+  course_title?: string;
   certificate_code: string;
-  pdf_url: string;
+  pdf_available?: boolean;
   issued_at: string;
 };
 
@@ -92,12 +177,12 @@ export class ApiError extends Error {
   }
 }
 
-const ACCESS_TOKEN_STORAGE_KEY = "tablas-pintas-access-token";
+export const ACCESS_TOKEN_STORAGE_KEY = "tablas-pintas-access-token";
 
 function storedAccessToken() {
   if (typeof window === "undefined") return null;
   try {
-    return window.sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+    return window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
   } catch {
     return null;
   }
@@ -110,8 +195,8 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
   if (typeof window === "undefined") return;
   try {
-    if (token) window.sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, token);
-    else window.sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+    if (token) window.localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, token);
+    else window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
   } catch {
     // Session storage can be unavailable in privacy-restricted browsers.
   }
@@ -119,6 +204,55 @@ export function setAccessToken(token: string | null) {
 
 export function getAccessToken() {
   return accessToken;
+}
+
+function filenameFromDisposition(disposition: string, fallback: string) {
+  const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      return fallback;
+    }
+  }
+  return disposition.match(/filename="?([^";]+)"?/i)?.[1] ?? fallback;
+}
+
+export async function fetchProtectedFile(path: string, fallbackName = "documento.pdf") {
+  const request = (token: string | null) =>
+    fetch(`${API_URL}${path}`, {
+      method: "GET",
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+
+  let response = await request(getAccessToken());
+  if (response.status === 401) {
+    const token = await refreshAccessToken();
+    if (token) response = await request(token);
+  }
+  if (!response.ok) {
+    throw new ApiError(`Protected file request failed (${response.status})`, response.status);
+  }
+
+  const filename = filenameFromDisposition(
+    response.headers.get("content-disposition") ?? "",
+    fallbackName,
+  );
+  const blob = await response.blob();
+  return new File([blob], filename, { type: blob.type || "application/pdf" });
+}
+
+export async function downloadProtectedFile(path: string, fallbackName = "documento.pdf") {
+  const file = await fetchProtectedFile(path, fallbackName);
+  const objectUrl = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = file.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
 function csrfToken() {
@@ -135,7 +269,8 @@ async function parseResponse<T>(response: Response): Promise<T> {
     body = {} as T & ApiErrorShape;
   }
   if (!response.ok) {
-    const error = typeof body.error === "string" ? body.error : body.error?.message || body.message;
+    const rawError = typeof body.error === "string" ? body.error : body.error?.message || body.message;
+    const error = Array.isArray(rawError) ? rawError.join(", ") : rawError;
     throw new ApiError(
       error || `Request failed (${response.status})`,
       response.status,
@@ -188,13 +323,20 @@ export async function apiFetch<T>(
   return parseResponse<T>(response);
 }
 
-function multipartBody(fields: Record<string, unknown>, fileField: string, file: File) {
+function requestBody(fields: Record<string, unknown>, files: UploadFiles = {}): string | FormData {
+  const withFiles = Object.entries(files).filter(([, value]) =>
+    Array.isArray(value) ? value.length > 0 : Boolean(value),
+  );
+  if (!withFiles.length) return JSON.stringify(fields);
   const body = new FormData();
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined) continue;
     body.append(key, typeof value === "string" ? value : JSON.stringify(value));
   }
-  body.append(fileField, file);
+  for (const [key, value] of withFiles) {
+    const list = Array.isArray(value) ? value : value ? [value] : [];
+    for (const file of list) body.append(key, file);
+  }
   return body;
 }
 
@@ -234,8 +376,8 @@ export const api = {
       pagination?: { total_count: number; current_page: number; total_pages: number };
     }>(`/courses${query ? `?${query}` : ""}`),
   course: (id: string) => apiFetch<Course>(`/courses/${id}`),
-  comments: (id: string) =>
-    apiFetch<{ comments: CommentItem[]; average_rating?: number }>(`/courses/${id}/comments`),
+  comments: (id: string, query = "") =>
+    apiFetch<CourseCommentsResponse>(`/courses/${id}/comments${query ? `?${query}` : ""}`),
   addComment: (id: string, body: { comment: string; rating: number }) =>
     apiFetch<CommentItem>(`/courses/${id}/comments`, {
       method: "POST",
@@ -249,7 +391,7 @@ export const api = {
   certificates: () =>
     apiFetch<{ certificates: Certificate[]; total: number }>("/users/me/certificates"),
   checkout: (body: { course_id: string; currency: string; provider: "stripe" | "paypal" }) =>
-    apiFetch<{ checkout_url: string }>("/enrollments/checkout", {
+    apiFetch<CheckoutResponse>("/enrollments/checkout", {
       method: "POST",
       body: JSON.stringify(body),
     }),
@@ -275,21 +417,28 @@ export const api = {
     ),
   updateContact: (id: string, status: string) =>
     apiFetch<any>(`/admin/contact/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
-  createCourse: (body: Partial<Course> & { tag_ids?: string[] }, thumbnail?: File) =>
-    apiFetch<Course>("/courses", {
-      method: "POST",
-      body: thumbnail ? multipartBody(body, "thumbnail", thumbnail) : JSON.stringify(body),
-    }),
-  updateCourse: (id: string, body: Partial<Course> & { tag_ids?: string[] }, thumbnail?: File) =>
-    apiFetch<Course>(`/courses/${id}`, {
-      method: "PUT",
-      body: thumbnail ? multipartBody(body, "thumbnail", thumbnail) : JSON.stringify(body),
-    }),
+  adminCourse: (id: string) => apiFetch<AdminCourse>(`/admin/courses/${id}`),
+  adminCourses: (query = "") =>
+    apiFetch<{
+      courses: Course[];
+      pagination?: { total_count: number; current_page: number; total_pages: number };
+    }>(`/admin/courses${query ? `?${query}` : ""}`),
+  createCourse: (body: CoursePayload, files: UploadFiles = {}) =>
+    apiFetch<Course>("/courses", { method: "POST", body: requestBody(body, files) }),
+  updateCourse: (id: string, body: CoursePayload, files: UploadFiles = {}) =>
+    apiFetch<Course>(`/courses/${id}`, { method: "PUT", body: requestBody(body, files) }),
   deleteCourse: (id: string) => apiFetch<void>(`/courses/${id}`, { method: "DELETE" }),
+  faqs: () => apiFetch<{ faqs: Faq[] }>("/faqs"),
+  adminFaqs: () => apiFetch<{ faqs: Faq[] }>("/admin/faqs"),
+  createFaq: (body: Omit<Faq, "id">) =>
+    apiFetch<Faq>("/admin/faqs", { method: "POST", body: JSON.stringify(body) }),
+  updateFaq: (id: string, body: Partial<Omit<Faq, "id">>) =>
+    apiFetch<Faq>(`/admin/faqs/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+  deleteFaq: (id: string) => apiFetch<void>(`/admin/faqs/${id}`, { method: "DELETE" }),
   updateContent: (page: string, body: Record<string, unknown>, heroImage?: File) =>
     apiFetch<Record<string, unknown>>(`/admin/content/${page}`, {
       method: "PUT",
-      body: heroImage ? multipartBody(body, "hero_image", heroImage) : JSON.stringify(body),
+      body: requestBody(body, { hero_image: heroImage }),
     }),
   updateSettings: (body: Record<string, unknown>) =>
     apiFetch<Record<string, unknown>>("/admin/site-settings", {

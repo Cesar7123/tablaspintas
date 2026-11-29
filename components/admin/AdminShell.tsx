@@ -44,9 +44,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <AdminNav onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <p className="font-subtitle text-[11px] uppercase tracking-[2px] text-muted-foreground">
-            Tablas Pintas <span className="text-brand" aria-hidden>✦</span> Panel de
-            administración
+          <p className="font-subtitle text-[11px] uppercase tracking-[2px] text-muted-foreground !leading-[1.5]">
+            Tablas Pintas{" "}
+            <span className="text-brand" aria-hidden>
+              ✦
+            </span>{" "}
+            Panel de administración
           </p>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-10">

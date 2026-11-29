@@ -1,6 +1,17 @@
-import type { Course } from "../../lib/content";
+import { resolveAssetUrl } from "@/lib/api";
 
-export function CourseCard({ course, index }: { course: Course; index: number }) {
+export type CourseCardData = {
+  slug: string;
+  level: string;
+  title: string;
+  description: string;
+  time: string;
+  price: string;
+  tone: string;
+  image: string;
+};
+
+export function CourseCard({ course, index }: { course: CourseCardData; index: number }) {
   return (
     <article className={`course-card ${course.tone}`}>
       <a
@@ -9,7 +20,7 @@ export function CourseCard({ course, index }: { course: Course; index: number })
         aria-label={`Ver ${course.title}`}
       >
         <div className="course-card-image">
-          <img src={course.image} alt="" loading="lazy" />
+          <img src={resolveAssetUrl(course.image)} alt="" loading="lazy" />
         </div>
         <div className="course-card-content">
           <div className="card-top">

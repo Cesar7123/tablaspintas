@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FileText,
   GraduationCap,
+  HelpCircle,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -38,6 +39,7 @@ const groups: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/cursos", label: "Cursos", icon: GraduationCap },
       { href: "/admin/cms", label: "CMS", icon: FileText },
+      { href: "/admin/faqs", label: "Preguntas frecuentes", icon: HelpCircle },
     ],
   },
 ];

@@ -16,7 +16,7 @@ export default function DashboardPage() {
     Promise.all([api.myCourses("limit=50"), api.certificates()])
       .then(([enrolled, issued]) => {
         setCourses(enrolled.courses);
-        setCertificates(issued.total);
+        setCertificates(issued.certificates.filter((certificate) => certificate.pdf_available === true).length);
       })
       .catch((err) => setError(err.message));
   }, [isInitialized, isLoading, user]);
@@ -72,27 +72,47 @@ export default function DashboardPage() {
           </div>
           <div className="course-list">
             {courses.length ? (
-              courses.map((course) => (
-                <a className="course-progress-row" href={`/cursos/${course.id}`} key={course.id}>
-                  <span className="progress-thumb mustard">
-                    <b>TP</b>
-                  </span>
-                  <span className="course-row-copy">
-                    <strong>{course.title}</strong>
-                    <small>
-                      Acceso hasta {new Date(course.access_until).toLocaleDateString("es-MX")}
-                    </small>
-                  </span>
-                  <span className={`status-pill ${course.status === "active" ? "current" : ""}`}>
-                    {course.status === "completed"
-                      ? "Completado"
-                      : course.status === "expired"
-                        ? "Expirado"
-                        : "Activo"}
-                  </span>
-                  <span className="row-arrow">→</span>
-                </a>
-              ))
+              courses.map((course) => {
+                const isPending = course.status === "pending";
+                return (
+                  <div className="course-progress-row" key={course.id}>
+                    <span className="progress-thumb mustard">
+                      <b>TP</b>
+                    </span>
+                    <span className="course-row-copy">
+                      <strong>{course.title}</strong>
+                      <small>
+                        {isPending
+                          ? "Completa tu pago para activar el acceso"
+                          : `Acceso hasta ${new Date(course.access_until).toLocaleDateString("es-MX")}`}
+                      </small>
+                    </span>
+                    <span
+                      className={`status-pill ${course.status === "active" ? "current" : ""} ${isPending ? "pending" : ""}`}
+                    >
+                      {course.status === "completed"
+                        ? "Completado"
+                        : course.status === "expired"
+                          ? "Expirado"
+                          : isPending
+                            ? "Pago pendiente"
+                            : "Activo"}
+                    </span>
+                    {isPending ? (
+                      <span className="font-display text-sm text-[#8C5A32]" role="status">
+                        Esperando confirmación
+                      </span>
+                    ) : (
+                      <a
+                        className="font-display text-sm font-semibold text-[#8C5A32] underline-offset-4 hover:underline"
+                        href={`/cursos/${course.id}`}
+                      >
+                        Ver curso →
+                      </a>
+                    )}
+                  </div>
+                );
+              })
             ) : (
               <p className="form-status">Aún no tienes cursos inscritos.</p>
             )}

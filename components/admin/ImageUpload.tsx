@@ -4,6 +4,7 @@ import { DragEvent, KeyboardEvent, useEffect, useId, useRef, useState } from "re
 import { ImagePlus, Maximize2, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { resolveAssetUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -56,7 +57,7 @@ export function ImageUpload({
     return () => window.removeEventListener("keydown", onKey);
   }, [viewerOpen]);
 
-  const shown = filePreview ?? currentUrl;
+  const shown = filePreview ?? resolveAssetUrl(currentUrl);
 
   const selectFile = (selected: File | undefined) => {
     if (!selected) return;
