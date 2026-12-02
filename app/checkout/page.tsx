@@ -1,17 +1,15 @@
 "use client";
 
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Brand } from "@/components/atoms/Brand";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/components/auth/AuthContext";
 import { api, ApiError, Course, resolveAssetUrl } from "@/lib/api";
-import {
-  saveCheckoutReturnContext,
-  type CheckoutProvider,
-} from "@/lib/checkout-return";
+import { saveCheckoutReturnContext, type CheckoutProvider } from "@/lib/checkout-return";
+import { notifyError } from "@/lib/alerts";
 
 export default function CheckoutPage() {
   return (
@@ -29,23 +27,24 @@ export default function CheckoutPage() {
 
 function CheckoutContent() {
   const { user, isInitialized } = useAuth();
+  const router = useRouter();
   const params = useSearchParams();
   const id = params.get("course") || params.get("curso");
   const [course, setCourse] = useState<Course | null>(null);
   const [courseLoading, setCourseLoading] = useState(true);
   const [provider, setProvider] = useState<CheckoutProvider>("stripe");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [recoveryLink, setRecoveryLink] = useState<{ href: string; label: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setCourse(null);
-    setError("");
 
     if (!id) {
+      const message =
+        "No encontramos el curso que quieres comprar. Vuelve al catálogo e inténtalo de nuevo.";
       setCourseLoading(false);
-      setError("No encontramos el curso que quieres comprar. Vuelve al catálogo e inténtalo de nuevo.");
+
+      void notifyError("Curso no disponible", message);
       return () => {
         cancelled = true;
       };
@@ -59,7 +58,9 @@ function CheckoutContent() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "No pudimos cargar este curso.");
+          const message = err instanceof Error ? err.message : "No pudimos cargar este curso.";
+
+          void notifyError("No pudimos cargar este curso", message);
         }
       })
       .finally(() => {
@@ -75,8 +76,6 @@ function CheckoutContent() {
     event.preventDefault();
     if (!course || !user || loading) return;
 
-    setError("");
-    setRecoveryLink(null);
     setLoading(true);
     try {
       // El importe no se envía desde el navegador: el backend consulta el precio vigente.
@@ -96,12 +95,14 @@ function CheckoutContent() {
       saveCheckoutReturnContext({ course_id: course.id, provider });
       window.location.assign(checkoutUrl);
     } catch (err) {
+      let message: string;
+      let recovery: { href: string; label: string } | undefined;
       if (err instanceof ApiError && err.status === 401) {
-        setError("Tu sesión venció. Inicia sesión para continuar con el pago.");
-        setRecoveryLink({ href: "/login", label: "Iniciar sesión" });
+        message = "Tu sesión venció. Inicia sesión para continuar con el pago.";
+        recovery = { href: "/login", label: "Iniciar sesión" };
       } else if (err instanceof ApiError && err.status === 404) {
-        setError("Este curso no está disponible para comprar.");
-        setRecoveryLink({ href: "/cursos", label: "Volver al catálogo" });
+        message = "Este curso no está disponible para comprar.";
+        recovery = { href: "/cursos", label: "Volver al catálogo" };
       } else if (err instanceof ApiError && err.status === 409) {
         let existingStatus: string | undefined;
         try {
@@ -112,23 +113,24 @@ function CheckoutContent() {
         } catch {
           // The conflict response remains useful even if the enrollment refresh fails.
         }
-        setError(
+        message =
           existingStatus === "pending"
             ? "Ya existe un pago pendiente para este curso. No iniciaremos otro checkout. Revisa tu academia para consultar el estado."
             : existingStatus === "active" || existingStatus === "completed"
               ? "Ya tienes una inscripción activa para este curso."
-              : "Ya existe una compra o un checkout pendiente para este curso. Revisa tu academia antes de volver a intentarlo.",
-        );
-        setRecoveryLink({ href: "/dashboard", label: "Revisar mi academia" });
+              : "Ya existe una compra o un checkout pendiente para este curso. Revisa tu academia antes de volver a intentarlo.";
+        recovery = { href: "/dashboard", label: "Revisar mi academia" };
       } else if (err instanceof ApiError && err.status === 400) {
-        setError(err.message || "No se puede comprar este curso con los datos actuales.");
+        message = err.message || "No se puede comprar este curso con los datos actuales.";
       } else if (err instanceof ApiError && err.status >= 500) {
-        setError("No pudimos iniciar el pago por el momento. Inténtalo de nuevo más tarde.");
+        message = "No pudimos iniciar el pago por el momento. Inténtalo de nuevo más tarde.";
       } else {
-        setError(
-          err instanceof Error ? err.message : "No pudimos iniciar el pago. Inténtalo de nuevo.",
-        );
+        message =
+          err instanceof Error ? err.message : "No pudimos iniciar el pago. Inténtalo de nuevo.";
       }
+
+      const result = await notifyError("No pudimos iniciar el pago", message, recovery?.label);
+      if (recovery && result.isConfirmed) router.push(recovery.href);
       setLoading(false);
     }
   };
@@ -158,19 +160,16 @@ function CheckoutContent() {
         <main className="checkout-v2-page">
           <div className="checkout-v2-intro">
             <p className="checkout-v2-eyebrow">INSCRIPCIÓN SEGURA</p>
-            <h1>Tu próximo paso <em>creativo.</em></h1>
+            <h1>
+              Tu próximo paso <em>creativo.</em>
+            </h1>
             <p>Revisa tu curso y elige cómo quieres completar tu pago.</p>
           </div>
 
-          {error && (
-            <div className="checkout-v2-error" role="alert">
-              <p>{error}</p>
-              {recoveryLink && <Link href={recoveryLink.href}>{recoveryLink.label} →</Link>}
-            </div>
-          )}
-
           {courseLoading ? (
-            <p className="checkout-v2-loading" role="status">Cargando los detalles del curso...</p>
+            <p className="checkout-v2-loading" role="status">
+              Cargando los detalles del curso...
+            </p>
           ) : course ? (
             <div className="checkout-v2-grid">
               <section className="checkout-v2-card checkout-v2-order" aria-labelledby="order-title">
@@ -223,7 +222,10 @@ function CheckoutContent() {
                 </div>
               </section>
 
-              <section className="checkout-v2-card checkout-v2-payment" aria-labelledby="payment-title">
+              <section
+                className="checkout-v2-card checkout-v2-payment"
+                aria-labelledby="payment-title"
+              >
                 <div className="checkout-v2-card-heading">
                   <div>
                     <p className="checkout-v2-eyebrow">PAGO</p>
@@ -240,7 +242,9 @@ function CheckoutContent() {
                 <form onSubmit={startCheckout}>
                   <fieldset className="checkout-v2-methods">
                     <legend className="checkout-v2-legend">Selecciona una pasarela</legend>
-                    <label className={`checkout-v2-method${provider === "stripe" ? " selected" : ""}`}>
+                    <label
+                      className={`checkout-v2-method${provider === "stripe" ? " selected" : ""}`}
+                    >
                       <input
                         type="radio"
                         name="payment-provider"
@@ -248,7 +252,9 @@ function CheckoutContent() {
                         checked={provider === "stripe"}
                         onChange={() => setProvider("stripe")}
                       />
-                      <span className="checkout-v2-method-mark stripe-mark" aria-hidden="true">S</span>
+                      <span className="checkout-v2-method-mark stripe-mark" aria-hidden="true">
+                        S
+                      </span>
                       <span className="checkout-v2-method-copy">
                         <strong>Tarjeta con Stripe</strong>
                         <small>Visa, Mastercard y más</small>
@@ -258,7 +264,9 @@ function CheckoutContent() {
                       </span>
                     </label>
 
-                    <label className={`checkout-v2-method${provider === "paypal" ? " selected" : ""}`}>
+                    <label
+                      className={`checkout-v2-method${provider === "paypal" ? " selected" : ""}`}
+                    >
                       <input
                         type="radio"
                         name="payment-provider"
@@ -266,7 +274,9 @@ function CheckoutContent() {
                         checked={provider === "paypal"}
                         onChange={() => setProvider("paypal")}
                       />
-                      <span className="checkout-v2-method-mark paypal-mark" aria-hidden="true">P</span>
+                      <span className="checkout-v2-method-mark paypal-mark" aria-hidden="true">
+                        P
+                      </span>
                       <span className="checkout-v2-method-copy">
                         <strong>PayPal</strong>
                         <small>Paga con tu cuenta PayPal</small>
@@ -283,7 +293,9 @@ function CheckoutContent() {
                     disabled={loading || !isInitialized || !user}
                   >
                     <span>
-                      {loading ? "Preparando tu orden..." : `Continuar con ${provider === "stripe" ? "Stripe" : "PayPal"}`}
+                      {loading
+                        ? "Preparando tu orden..."
+                        : `Continuar con ${provider === "stripe" ? "Stripe" : "PayPal"}`}
                     </span>
                     {loading ? (
                       <span className="checkout-v2-spinner" aria-hidden="true" />
@@ -294,14 +306,12 @@ function CheckoutContent() {
                 </form>
 
                 <p className="checkout-v2-terms">
-                  Al continuar, serás redirigido a {provider === "stripe" ? "Stripe" : "PayPal"} para
-                  completar el pago. Tus datos de pago no se almacenan en Tablas Pintas.
+                  Al continuar, serás redirigido a {provider === "stripe" ? "Stripe" : "PayPal"}{" "}
+                  para completar el pago. Tus datos de pago no se almacenan en Tablas Pintas.
                 </p>
               </section>
             </div>
-          ) : (
-            !error && <p className="checkout-v2-loading">No pudimos encontrar este curso.</p>
-          )}
+          ) : null}
 
           {user && course && (
             <p className="checkout-v2-account">

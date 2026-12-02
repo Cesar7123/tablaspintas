@@ -117,6 +117,9 @@ export function FileDropzone({
           {error}
         </p>
       )}
+      <p className="text-xs text-muted-foreground">
+        Validación en navegador solo mejora experiencia; servidor debe validar tipo, contenido y tamaño.
+      </p>
     </div>
   );
 }

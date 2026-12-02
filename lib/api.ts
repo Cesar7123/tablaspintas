@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  normalizeHomeLanding,
+  type HomeLandingData,
+  type HomeLandingResponse,
+} from "@/lib/home-landing";
+
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://localhost:3000/v1").replace(
   /\/$/,
   "",
@@ -7,16 +13,15 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://localhost:30
 
 export function resolveAssetUrl(value?: string | null) {
   if (!value) return "";
-  if (/^(blob:|data:)/i.test(value)) return value;
-
-  const appIsLocal =
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-  const apiOrigin = new URL(API_URL).origin;
-  const base = appIsLocal ? "http://localhost:3000" : apiOrigin;
 
   try {
+    const appIsLocal =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    const apiOrigin = new URL(API_URL).origin;
+    const base = appIsLocal ? "http://localhost:3000" : apiOrigin;
     const url = new URL(value, base);
+    if (!["http:", "https:", "blob:", "data:"].includes(url.protocol.toLowerCase())) return "";
     if (
       appIsLocal &&
       (url.hostname === "localhost" || url.hostname === "127.0.0.1")
@@ -27,7 +32,7 @@ export function resolveAssetUrl(value?: string | null) {
     }
     return url.toString();
   } catch {
-    return value;
+    return "";
   }
 }
 
@@ -142,6 +147,87 @@ export type CourseCommentsResponse = {
   average_rating?: number;
 };
 
+export type CmsHeroSlide = {
+  id?: string;
+  title?: string;
+  hero_subtitle?: string;
+  text?: string;
+  has_buttons: boolean;
+  button1_link?: string;
+  button1_title?: string;
+  button2_link?: string;
+  button2_title?: string;
+  image_url?: string;
+  video_url?: string;
+  sort_order?: number;
+};
+
+export type CmsAboutSection = {
+  id?: string;
+  title: string;
+  subtitle: string;
+  image_url?: string;
+  sort_order?: number;
+};
+
+export type CmsSelectedComment = {
+  id: string;
+  user_name: string;
+  comment: string;
+  rating?: number;
+  is_verified_purchase: boolean;
+  course_id?: string;
+  course_title?: string;
+  created_at?: string;
+};
+
+export type SiteSettings = {
+  slogan?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  sociallinks?: { network: string; url: string }[];
+};
+
+export type CmsConceptVariant = "default" | "grid" | "editorial";
+
+export type CmsPageContent = {
+  page_key?: string;
+  first_text?: string;
+  title?: string;
+  subtitle?: string;
+  hero_image_url?: string;
+  concept_variant?: CmsConceptVariant;
+  marquee_labels?: string[];
+  cta_title?: string;
+  cta_link?: string;
+  is_visible?: boolean;
+  status?: "draft" | "published";
+  published_at?: string;
+  hero_slides?: CmsHeroSlide[];
+  about_sections?: CmsAboutSection[];
+  selected_comments?: CmsSelectedComment[];
+  selected_comment_ids?: string[];
+};
+
+export type CmsContentPayload = Pick<
+  CmsPageContent,
+  | "first_text"
+  | "title"
+  | "subtitle"
+  | "hero_image_url"
+  | "concept_variant"
+  | "marquee_labels"
+  | "cta_title"
+  | "cta_link"
+  | "is_visible"
+  | "status"
+> & {
+  hero_slides?: Omit<CmsHeroSlide, "id" | "sort_order">[];
+  about_sections?: Omit<CmsAboutSection, "id" | "sort_order">[];
+  selected_comment_ids?: string[];
+};
+
 export type Enrollment = Course & {
   course_id?: string;
   status: "pending" | "active" | "completed" | "expired";
@@ -149,6 +235,72 @@ export type Enrollment = Course & {
   access_until: string;
   attended_live_session: boolean;
   has_certificate: boolean;
+};
+
+export type AdminEnrollment = {
+  id: string;
+  user?: { id?: string; full_name?: string; email?: string } | null;
+  user_name?: string | null;
+  course?: { id?: string; title?: string } | null;
+  course_id?: string | null;
+  course_title?: string | null;
+  payment_status?: string | null;
+  status?: string | null;
+  amount_paid?: number | null;
+  amount?: number | null;
+  currency?: string | null;
+  enrolled_at?: string | null;
+  created_at?: string | null;
+};
+
+export type AdminPagination = {
+  current_page: number;
+  total_pages: number;
+  total_count: number;
+  limit?: number;
+};
+
+export type ContactSubmissionStatus = "new" | "read" | "replied" | "archived";
+
+export type ContactSubmission = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  subject?: string | null;
+  message: string;
+  status: ContactSubmissionStatus;
+  created_at?: string;
+};
+
+export type AdminContactResponse = {
+  submissions: ContactSubmission[];
+  pagination: {
+    current_page: number;
+    total_count: number;
+  };
+};
+
+export type ContactResponse = {
+  id: string;
+  message: string;
+  notification:
+    | { sent: true; id?: string }
+    | { sent: false; reason: "not_configured" | "delivery_failed" };
+};
+
+export type AdminEnrollmentsResponse = {
+  enrollments: AdminEnrollment[];
+  pagination: AdminPagination;
+};
+
+export type AdminEnrollmentsQuery = {
+  page?: number;
+  limit?: number;
+  status?: "pending" | "completed" | "failed" | "canceled" | "refunded";
+  course_id?: string;
+  start_date?: string;
+  end_date?: string;
 };
 
 export type Certificate = {
@@ -340,6 +492,37 @@ function requestBody(fields: Record<string, unknown>, files: UploadFiles = {}): 
   return body;
 }
 
+const HOME_LANDING_CACHE_TTL_MS = 5 * 60 * 1000;
+let homeLandingCache: { data: HomeLandingData; fetchedAt: number } | null = null;
+let homeLandingRequest: Promise<HomeLandingData> | null = null;
+
+export function invalidateHomeLandingCache() {
+  homeLandingCache = null;
+}
+
+async function getHomeLanding(options: { force?: boolean } = {}): Promise<HomeLandingData> {
+  if (
+    !options.force &&
+    homeLandingCache &&
+    Date.now() - homeLandingCache.fetchedAt < HOME_LANDING_CACHE_TTL_MS
+  ) {
+    return homeLandingCache.data;
+  }
+  if (homeLandingRequest) return homeLandingRequest;
+
+  homeLandingRequest = apiFetch<HomeLandingResponse>("/content/home/landing")
+    .then((response) => {
+      const data = normalizeHomeLanding(response);
+      homeLandingCache = { data, fetchedAt: Date.now() };
+      return data;
+    })
+    .finally(() => {
+      homeLandingRequest = null;
+    });
+
+  return homeLandingRequest;
+}
+
 export const api = {
   health: () => apiFetch<{ message: string }>("/health", { method: "GET" }),
   csrf: () => apiFetch<{ csrf_token?: string }>("/auth/csrf", { method: "POST" }),
@@ -395,28 +578,35 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  content: (page: string) => apiFetch<Record<string, unknown>>(`/content/${page}`),
-  settings: () => apiFetch<Record<string, unknown>>("/site-settings"),
+  content: (page: string) => apiFetch<CmsPageContent>(`/content/${page}`),
+  homeLanding: (options?: { force?: boolean }) => getHomeLanding(options),
+  settings: () => apiFetch<SiteSettings>("/site-settings"),
   contact: (body: {
     name: string;
     email: string;
     phone?: string;
     subject?: string;
     message: string;
-  }) => apiFetch<{ message: string }>("/contact", { method: "POST", body: JSON.stringify(body) }),
+  }) => apiFetch<ContactResponse>("/contact", { method: "POST", body: JSON.stringify(body) }),
   adminAnalytics: () => apiFetch<Record<string, any>>("/admin/analytics"),
   adminUsers: (query = "") =>
     apiFetch<{ users: ApiUser[]; pagination?: any }>(`/admin/users${query ? `?${query}` : ""}`),
-  adminEnrollments: (query = "") =>
-    apiFetch<{ enrollments: any[]; pagination?: any }>(
-      `/admin/enrollments${query ? `?${query}` : ""}`,
-    ),
+  adminEnrollments: (query: string | AdminEnrollmentsQuery = "") => {
+    const search =
+      typeof query === "string"
+        ? query
+        : new URLSearchParams(
+            Object.entries(query).reduce<Record<string, string>>((params, [key, value]) => {
+              if (value !== undefined && value !== "") params[key] = String(value);
+              return params;
+            }, {}),
+          ).toString();
+    return apiFetch<AdminEnrollmentsResponse>(`/admin/enrollments${search ? `?${search}` : ""}`);
+  },
   adminContact: (query = "") =>
-    apiFetch<{ contacts: any[]; messages?: any[]; pagination?: any }>(
-      `/admin/contact${query ? `?${query}` : ""}`,
-    ),
-  updateContact: (id: string, status: string) =>
-    apiFetch<any>(`/admin/contact/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    apiFetch<AdminContactResponse>(`/admin/contact${query ? `?${query}` : ""}`),
+  updateContact: (id: string, status: ContactSubmissionStatus) =>
+    apiFetch<void>(`/admin/contact/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   adminCourse: (id: string) => apiFetch<AdminCourse>(`/admin/courses/${id}`),
   adminCourses: (query = "") =>
     apiFetch<{
@@ -435,11 +625,14 @@ export const api = {
   updateFaq: (id: string, body: Partial<Omit<Faq, "id">>) =>
     apiFetch<Faq>(`/admin/faqs/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deleteFaq: (id: string) => apiFetch<void>(`/admin/faqs/${id}`, { method: "DELETE" }),
-  updateContent: (page: string, body: Record<string, unknown>, heroImage?: File) =>
-    apiFetch<Record<string, unknown>>(`/admin/content/${page}`, {
+  updateContent: async (page: string, body: CmsContentPayload, heroImage?: File) => {
+    const result = await apiFetch<CmsPageContent>(`/admin/content/${page}`, {
       method: "PUT",
       body: requestBody(body, { hero_image: heroImage }),
-    }),
+    });
+    if (page === "home") invalidateHomeLandingCache();
+    return result;
+  },
   updateSettings: (body: Record<string, unknown>) =>
     apiFetch<Record<string, unknown>>("/admin/site-settings", {
       method: "PUT",

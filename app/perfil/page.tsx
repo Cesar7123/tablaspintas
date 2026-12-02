@@ -7,25 +7,30 @@ import { ProfileForm } from "@/components/organisms/ProfileForm";
 import { AuthUser, useAuth } from "@/components/auth/AuthContext";
 import { api, Certificate } from "@/lib/api";
 import { CertificateDownload } from "@/components/organisms/CertificateDownload";
+import { notifyError } from "@/lib/alerts";
 
 export default function ProfilePage() {
   const { user, isLoading, isInitialized, logout } = useAuth();
   const router = useRouter();
   const [certificates, setCertificates] = useState<Certificate[]>([]);
-  const [error, setError] = useState("");
   useEffect(() => {
     if (!isInitialized || isLoading || !user) return;
     api
       .certificates()
       .then((issued) => setCertificates(issued.certificates))
-      .catch((err) => setError(err.message));
+      .catch((err) => {
+        void notifyError(
+          "No pudimos cargar tus certificados",
+          err instanceof Error ? err.message : "Intenta de nuevo.",
+        );
+      });
   }, [isInitialized, isLoading, user]);
   if (!user)
     return (
       <>
         <Navigation solid />
         <main className="account-page">
-          <p>{error || "Cargando perfil..."}</p>
+          <p>Cargando perfil...</p>
         </main>
       </>
     );
@@ -132,8 +137,16 @@ function PreferenceForm({ user }: { user: AuthUser }) {
   const save = async (key: keyof typeof preferences, value: boolean) => {
     const next = { ...preferences, [key]: value };
     setPreferences(next);
-    const updated = await api.updateMe({ preferences: next });
-    setUserFromApi(updated);
+    try {
+      const updated = await api.updateMe({ preferences: next });
+      setUserFromApi(updated);
+    } catch (error) {
+      setPreferences(preferences);
+      void notifyError(
+        "No pudimos actualizar tus preferencias",
+        error instanceof Error ? error.message : "Intenta de nuevo.",
+      );
+    }
   };
   return (
     <>
@@ -152,7 +165,7 @@ function PreferenceForm({ user }: { user: AuthUser }) {
           <input
             type="checkbox"
             checked={preferences[key]}
-            onChange={(event) => save(key, event.target.checked)}
+            onChange={(event) => void save(key, event.target.checked)}
           />
         </label>
       ))}

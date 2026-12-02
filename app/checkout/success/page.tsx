@@ -11,6 +11,7 @@ import {
   type CheckoutReturnContext,
 } from "@/lib/checkout-return";
 import { api } from "@/lib/api";
+import { notifyError, notifyInfo, notifySuccess } from "@/lib/alerts";
 
 type VerificationState = "checking" | "confirmed" | "pending" | "error" | "missing";
 
@@ -48,8 +49,7 @@ export default function CheckoutSuccessPage() {
           const response = await api.myCourses("limit=50");
           if (cancelled) return;
           const enrollment = response.courses.find(
-            (course) =>
-              course.id === context.course_id || course.course_id === context.course_id,
+            (course) => course.id === context.course_id || course.course_id === context.course_id,
           );
           if (enrollment) setCourseTitle(enrollment.title);
 
@@ -84,6 +84,18 @@ export default function CheckoutSuccessPage() {
 
   const message = verificationMessage(state, courseTitle);
 
+  useEffect(() => {
+    if (state === "checking") return;
+    const notification = verificationMessage(state, courseTitle);
+    if (state === "confirmed") {
+      void notifySuccess(notification.title, notification.description);
+    } else if (state === "error") {
+      void notifyError(notification.title, notification.description);
+    } else {
+      void notifyInfo(notification.title, notification.description);
+    }
+  }, [state, courseTitle]);
+
   return (
     <ProtectedRoute>
       <main className="checkout-return-page">
@@ -98,8 +110,12 @@ export default function CheckoutSuccessPage() {
             )}
           </span>
           <p className="checkout-v2-eyebrow">TABLAS PINTAS · CHECKOUT</p>
-          <h1>{message.title}</h1>
-          <p>{message.description}</p>
+          <h1>{state === "checking" ? message.title : "Consulta tu academia"}</h1>
+          <p>
+            {state === "checking"
+              ? message.description
+              : "Tu academia muestra el estado actual de tus inscripciones y el acceso disponible."}
+          </p>
 
           {state === "checking" && (
             <span className="checkout-return-spinner" role="status">

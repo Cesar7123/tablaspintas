@@ -5,20 +5,27 @@ import { Navigation } from "@/components/organisms/Navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/components/auth/AuthContext";
 import { api, Enrollment } from "@/lib/api";
+import { notifyError } from "@/lib/alerts";
 
 export default function DashboardPage() {
   const { user, isLoading, isInitialized } = useAuth();
   const [courses, setCourses] = useState<Enrollment[]>([]);
   const [certificates, setCertificates] = useState(0);
-  const [error, setError] = useState("");
   useEffect(() => {
     if (!isInitialized || isLoading || !user) return;
     Promise.all([api.myCourses("limit=50"), api.certificates()])
       .then(([enrolled, issued]) => {
         setCourses(enrolled.courses);
-        setCertificates(issued.certificates.filter((certificate) => certificate.pdf_available === true).length);
+        setCertificates(
+          issued.certificates.filter((certificate) => certificate.pdf_available === true).length,
+        );
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => {
+        void notifyError(
+          "No pudimos cargar tu academia",
+          err instanceof Error ? err.message : "Intenta de nuevo.",
+        );
+      });
   }, [isInitialized, isLoading, user]);
   const active = courses.filter((course) => course.status === "active");
   const completed = courses.filter((course) => course.status === "completed");
@@ -60,11 +67,6 @@ export default function DashboardPage() {
             )}
           </aside>
         </header>
-        {error && (
-          <p className="form-status" role="alert">
-            {error}
-          </p>
-        )}
         <section className="dashboard-library first-library">
           <div className="subhead">
             <h2>Tus cursos</h2>

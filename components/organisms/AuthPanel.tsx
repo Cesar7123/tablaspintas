@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
-import { Formik, Form, Field, ErrorMessage, useFormikContext } from "formik";
+import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import { Brand } from "../atoms/Brand";
 import { Button } from "../atoms/Button";
 import { useRouter } from "next/navigation";
 import { isAdmin, useAuth } from "../auth/AuthContext";
+import { notifyError } from "@/lib/alerts";
 
 export function AuthPanel({ register = false }: { register?: boolean }) {
   const router = useRouter();
   const { user, isLoading, isInitialized, login, register: createAccount } = useAuth();
 
   useEffect(() => {
-    if (isInitialized && !isLoading && user)
-      router.replace(isAdmin(user) ? "/admin" : "/perfil");
+    if (isInitialized && !isLoading && user) router.replace(isAdmin(user) ? "/admin" : "/perfil");
   }, [isInitialized, isLoading, user, router]);
 
   const schema = Yup.object({
@@ -63,8 +63,9 @@ export function AuthPanel({ register = false }: { register?: boolean }) {
                 router.replace(isAdmin(session) ? "/admin" : "/perfil");
               }
             } catch (error) {
-              actions.setStatus(
-                error instanceof Error ? error.message : "No pudimos completar la solicitud.",
+              void notifyError(
+                "No pudimos completar la solicitud",
+                error instanceof Error ? error.message : "Intenta de nuevo.",
               );
             } finally {
               actions.setSubmitting(false);
@@ -108,7 +109,6 @@ export function AuthPanel({ register = false }: { register?: boolean }) {
               </a>
             )}
             <Button type="submit">{register ? "Crear cuenta" : "Entrar"}</Button>
-            <AuthStatus />
           </Form>
         </Formik>
         <p className="auth-switch">
@@ -120,13 +120,4 @@ export function AuthPanel({ register = false }: { register?: boolean }) {
       </section>
     </main>
   );
-}
-
-function AuthStatus() {
-  const { status } = useFormikContext<{ name: string; email: string; password: string }>();
-  return status ? (
-    <p className="form-status" role="status">
-      {status}
-    </p>
-  ) : null;
 }

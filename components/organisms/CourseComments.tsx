@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { isAdmin, useAuth } from "@/components/auth/AuthContext";
 import { api, ApiError, CommentItem, CourseCommentsResponse } from "@/lib/api";
+import { notifyError, notifySuccess } from "@/lib/alerts";
 
 const PAGE_SIZE = 10;
 
@@ -50,15 +51,14 @@ export function CourseComments({
   const [commentText, setCommentText] = useState("");
   const [rating, setRating] = useState(0);
   const [hasCommented, setHasCommented] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [validationError, setValidationError] = useState("");
 
   useEffect(() => {
     if (!isInitialized || isAuthLoading) return;
     let cancelled = false;
 
     setIsLoading(true);
-    setError("");
+    setValidationError("");
     setComments([]);
     setPage(1);
     setHasCommented(false);
@@ -74,7 +74,9 @@ export function CourseComments({
         setHasCommented(response.comments.some((item) => isOwnComment(item, user?.id)));
       })
       .catch(() => {
-        if (!cancelled) setError("No pudimos cargar las opiniones. Intenta de nuevo más tarde.");
+        if (!cancelled) {
+          void notifyError("No pudimos cargar las opiniones", "Intenta de nuevo más tarde.");
+        }
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -89,7 +91,7 @@ export function CourseComments({
     if (isLoadingMore || !hasMore) return;
     const nextPage = page + 1;
     setIsLoadingMore(true);
-    setError("");
+    setValidationError("");
     try {
       const response = await api.comments(
         courseId,
@@ -106,7 +108,7 @@ export function CourseComments({
         setHasCommented(true);
       }
     } catch {
-      setError("No pudimos cargar más opiniones. Intenta de nuevo.");
+      void notifyError("No pudimos cargar más opiniones", "Intenta de nuevo.");
     } finally {
       setIsLoadingMore(false);
     }
@@ -117,14 +119,19 @@ export function CourseComments({
     if (!user || !hasPurchasedCourse || hasCommented || isSubmitting) return;
 
     const text = commentText.trim();
-    if (text.length < 2 || text.length > 5000 || !Number.isInteger(rating) || rating < 1 || rating > 5) {
-      setError("Escribe tu opinión y selecciona una calificación del 1 al 5.");
+    if (
+      text.length < 2 ||
+      text.length > 5000 ||
+      !Number.isInteger(rating) ||
+      rating < 1 ||
+      rating > 5
+    ) {
+      setValidationError("Escribe tu opinión y selecciona una calificación del 1 al 5.");
       return;
     }
 
     setIsSubmitting(true);
-    setError("");
-    setSuccess("");
+    setValidationError("");
     try {
       const created = await api.addComment(courseId, { comment: text, rating });
       const newComment: CommentItem = {
@@ -142,28 +149,29 @@ export function CourseComments({
       setHasCommented(true);
       setCommentText("");
       setRating(0);
-      setSuccess("Tu opinión se publicó correctamente.");
+      void notifySuccess("Tu opinión se publicó correctamente.");
     } catch (submissionError) {
       const apiError = submissionError as ApiError;
       if (apiError.status === 409) {
         setHasCommented(true);
-        setError("Ya publicaste una opinión para este curso.");
+        void notifyError("Ya publicaste una opinión", "Solo puedes opinar una vez por curso.");
       } else if (
         apiError.status === 400 &&
         /already|duplicate|ya existe|ya publicaste|único/i.test(apiError.message)
       ) {
         setHasCommented(true);
-        setError("Ya publicaste una opinión para este curso.");
+        void notifyError("Ya publicaste una opinión", "Solo puedes opinar una vez por curso.");
       } else if (apiError.status === 401) {
-        setError("Inicia sesión para publicar una opinión.");
+        void notifyError("Inicia sesión", "Inicia sesión para publicar una opinión.");
       } else if (apiError.status === 403) {
-        setError(
+        void notifyError(
+          "No puedes publicar una opinión",
           isAdmin(user)
             ? "Como administrador no puedes opinar sin tener la compra del curso."
             : "Solo pueden opinar quienes completaron la compra del curso.",
         );
       } else {
-        setError(apiError.message || "No pudimos publicar tu opinión. Intenta de nuevo.");
+        void notifyError("No pudimos publicar tu opinión", apiError.message || "Intenta de nuevo.");
       }
     } finally {
       setIsSubmitting(false);
@@ -264,11 +272,7 @@ export function CourseComments({
             <p className="mt-3 font-display text-[#8C5A32]" role="status">
               Verificando tu inscripción…
             </p>
-          ) : enrollmentError ? (
-            <p className="mt-3 font-display text-[#A6322F]" role="alert">
-              {enrollmentError}
-            </p>
-          ) : !hasPurchasedCourse ? (
+          ) : enrollmentError ? null : !hasPurchasedCourse ? (
             <p className="mt-3 font-display text-[#8C5A32]">
               {isAdmin(user)
                 ? "Como administrador no puedes opinar sin tener la compra del curso."
@@ -286,7 +290,11 @@ export function CourseComments({
             <form className="mt-4 grid gap-4" onSubmit={submitComment}>
               <fieldset className="grid gap-2">
                 <legend className="font-display font-semibold">Calificación</legend>
-                <div className="flex items-center gap-1" role="radiogroup" aria-label="Calificación">
+                <div
+                  className="flex items-center gap-1"
+                  role="radiogroup"
+                  aria-label="Calificación"
+                >
                   {[1, 2, 3, 4, 5].map((value) => {
                     const inputId = `course-rating-${courseId}-${value}`;
                     return (
@@ -298,7 +306,10 @@ export function CourseComments({
                           name={`course-rating-${courseId}`}
                           value={value}
                           checked={rating === value}
-                          onChange={() => setRating(value)}
+                          onChange={() => {
+                            setRating(value);
+                            setValidationError("");
+                          }}
                           required
                         />
                         <label
@@ -321,17 +332,29 @@ export function CourseComments({
                   })}
                 </div>
                 <p className="font-display text-sm text-[#6B6056]" aria-live="polite">
-                  {rating ? `${rating} de 5 estrellas seleccionadas` : "Selecciona de 1 a 5 estrellas"}
+                  {rating
+                    ? `${rating} de 5 estrellas seleccionadas`
+                    : "Selecciona de 1 a 5 estrellas"}
                 </p>
               </fieldset>
               <div className="grid gap-2">
-                <label htmlFor={`course-comment-${courseId}`} className="font-display font-semibold">
+                <label
+                  htmlFor={`course-comment-${courseId}`}
+                  className="font-display font-semibold"
+                >
                   Tu opinión
                 </label>
                 <textarea
                   id={`course-comment-${courseId}`}
                   value={commentText}
-                  onChange={(event) => setCommentText(event.target.value)}
+                  onChange={(event) => {
+                    setCommentText(event.target.value);
+                    setValidationError("");
+                  }}
+                  aria-describedby={
+                    validationError ? `course-comment-validation-${courseId}` : undefined
+                  }
+                  aria-invalid={Boolean(validationError)}
                   required
                   minLength={2}
                   rows={4}
@@ -352,14 +375,13 @@ export function CourseComments({
               </button>
             </form>
           )}
-          {error && (
-            <p className="mt-4 font-display text-sm text-[#A6322F]" role="alert">
-              {error}
-            </p>
-          )}
-          {success && (
-            <p className="mt-4 font-display text-sm text-[#557440]" role="status">
-              {success}
+          {validationError && (
+            <p
+              id={`course-comment-validation-${courseId}`}
+              className="mt-4 font-display text-sm text-[#A6322F]"
+              role="alert"
+            >
+              {validationError}
             </p>
           )}
         </div>

@@ -18,18 +18,34 @@ export function notifySuccess(title: string, text?: string) {
     toast: true,
     position: "top-end",
     showConfirmButton: false,
-    timer: 3000,
+    showCloseButton: true,
+    timer: 4000,
     timerProgressBar: true,
   });
 }
 
-export function notifyError(title: string, text?: string) {
+export function notifyInfo(title: string, text?: string) {
+  return Swal.fire({
+    ...brand,
+    icon: "info",
+    title,
+    text,
+    toast: true,
+    position: "top-end",
+    showConfirmButton: false,
+    showCloseButton: true,
+    timer: 4000,
+    timerProgressBar: true,
+  });
+}
+
+export function notifyError(title: string, text?: string, confirmButtonText = "Entendido") {
   return Swal.fire({
     ...brand,
     icon: "error",
     title,
     text,
-    confirmButtonText: "Entendido",
+    confirmButtonText,
   });
 }
 

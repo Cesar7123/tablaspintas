@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { renderPdfPage, PdfSource } from "@/lib/pdf-render";
 import type { CertificatePoint } from "@/lib/api";
 import { CertificateLocatorModal } from "./CertificateLocatorModal";
+import { notifyError } from "@/lib/alerts";
 
 export type Placement = {
   name: CertificatePoint | null;
@@ -34,7 +35,12 @@ type CertificatePlacerProps = {
   disabled?: boolean;
 };
 
-export function CertificatePlacer({ source, placement, onChange, disabled = false }: CertificatePlacerProps) {
+export function CertificatePlacer({
+  source,
+  placement,
+  onChange,
+  disabled = false,
+}: CertificatePlacerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [target, setTarget] = useState<Target>("name");
@@ -50,7 +56,13 @@ export function CertificatePlacer({ source, placement, onChange, disabled = fals
         if (!cancelled) setStatus("ready");
       })
       .catch(() => {
-        if (!cancelled) setStatus("error");
+        if (!cancelled) {
+          setStatus("error");
+          void notifyError(
+            "No se pudo mostrar la vista previa del PDF",
+            "Puedes ubicar los campos con los porcentajes inferiores.",
+          );
+        }
       });
     return () => {
       cancelled = true;
@@ -93,8 +105,8 @@ export function CertificatePlacer({ source, placement, onChange, disabled = fals
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Elige el campo a ubicar (nombre, firma o fecha) y haz clic sobre la página 1 del PDF. También
-          puedes escribir los porcentajes (0 a 100) en los campos inferiores.
+          Elige el campo a ubicar (nombre, firma o fecha) y haz clic sobre la página 1 del PDF.
+          También puedes escribir los porcentajes (0 a 100) en los campos inferiores.
         </p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Campo a ubicar">
@@ -116,9 +128,15 @@ export function CertificatePlacer({ source, placement, onChange, disabled = fals
         <div
           ref={surfaceRef}
           onClick={place}
-          className={cn("relative", status === "ready" && !disabled ? "cursor-crosshair" : "cursor-default")}
+          className={cn(
+            "relative",
+            status === "ready" && !disabled ? "cursor-crosshair" : "cursor-default",
+          )}
         >
-          <canvas ref={canvasRef} className={cn("block h-auto w-full", status !== "ready" && "invisible")} />
+          <canvas
+            ref={canvasRef}
+            className={cn("block h-auto w-full", status !== "ready" && "invisible")}
+          />
           {status === "loading" && (
             <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
               Cargando vista previa…
@@ -143,11 +161,7 @@ export function CertificatePlacer({ source, placement, onChange, disabled = fals
           })}
         </div>
       </div>
-      {status === "error" && (
-        <p role="alert" className="text-sm font-semibold text-destructive">
-          No se pudo mostrar la vista previa del PDF. Puedes ubicar los campos con los porcentajes de abajo.
-        </p>
-      )}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="placement-x">Posición horizontal (%)</Label>

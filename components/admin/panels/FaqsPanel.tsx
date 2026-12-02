@@ -7,16 +7,11 @@ import { PageHeader } from "../PageHeader";
 import { DataTable } from "../DataTable";
 import { StatusBadge } from "../StatusBadge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { confirmAction, notifyError, notifySuccess } from "@/lib/alerts";
 
 const emptyForm = {
   question: "",
@@ -25,8 +20,6 @@ const emptyForm = {
   published: true,
 };
 
-type Status = { message: string; tone: "ok" | "error" } | null;
-
 export function FaqsPanel() {
   const [faqs, setFaqs] = useState<Faq[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,19 +27,18 @@ export function FaqsPanel() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [status, setStatus] = useState<Status>(null);
 
   const load = useCallback(() => {
     setLoading(true);
     api
       .adminFaqs()
       .then((data) => setFaqs([...data.faqs].sort((a, b) => a.position - b.position)))
-      .catch((err: unknown) =>
-        setStatus({
-          message: err instanceof Error ? err.message : "No se pudieron cargar las preguntas.",
-          tone: "error",
-        }),
-      )
+      .catch((err: unknown) => {
+        void notifyError(
+          "No se pudieron cargar las preguntas",
+          err instanceof Error ? err.message : "Intenta de nuevo.",
+        );
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -67,7 +59,6 @@ export function FaqsPanel() {
       position: String(faq.position ?? 0),
       published: Boolean(faq.published),
     });
-    setStatus(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -83,18 +74,18 @@ export function FaqsPanel() {
     try {
       if (editingId) {
         await api.updateFaq(editingId, body);
-        setStatus({ message: "Pregunta actualizada.", tone: "ok" });
+        void notifySuccess("Pregunta actualizada.");
       } else {
         await api.createFaq(body);
-        setStatus({ message: "Pregunta creada.", tone: "ok" });
+        void notifySuccess("Pregunta creada.");
       }
       reset();
       load();
     } catch (err) {
-      setStatus({
-        message: err instanceof Error ? err.message : "No se pudo guardar la pregunta.",
-        tone: "error",
-      });
+      void notifyError(
+        "No se pudo guardar la pregunta",
+        err instanceof Error ? err.message : "Intenta de nuevo.",
+      );
     } finally {
       setSaving(false);
     }
@@ -107,30 +98,36 @@ export function FaqsPanel() {
       setFaqs((current) =>
         current.map((item) => (item.id === faq.id ? { ...item, published: !faq.published } : item)),
       );
-      setStatus({ message: faq.published ? "Pregunta despublicada." : "Pregunta publicada.", tone: "ok" });
+      void notifySuccess(faq.published ? "Pregunta despublicada." : "Pregunta publicada.");
     } catch (err) {
-      setStatus({
-        message: err instanceof Error ? err.message : "No se pudo cambiar el estado.",
-        tone: "error",
-      });
+      void notifyError(
+        "No se pudo cambiar el estado",
+        err instanceof Error ? err.message : "Intenta de nuevo.",
+      );
     } finally {
       setBusyId(null);
     }
   };
 
   const removeFaq = async (faq: Faq) => {
-    if (!window.confirm(`¿Eliminar la pregunta «${faq.question}»? Esta acción no se puede deshacer.`)) return;
+    const confirmed = await confirmAction({
+      title: "¿Eliminar la pregunta?",
+      text: `«${faq.question}» se eliminará y no se puede deshacer.`,
+      confirmText: "Sí, eliminar",
+      danger: true,
+    });
+    if (!confirmed) return;
     setBusyId(faq.id);
     try {
       await api.deleteFaq(faq.id);
       setFaqs((current) => current.filter((item) => item.id !== faq.id));
-      setStatus({ message: "Pregunta eliminada.", tone: "ok" });
+      void notifySuccess("Pregunta eliminada.");
       if (editingId === faq.id) reset();
     } catch (err) {
-      setStatus({
-        message: err instanceof Error ? err.message : "No se pudo eliminar la pregunta.",
-        tone: "error",
-      });
+      void notifyError(
+        "No se pudo eliminar la pregunta",
+        err instanceof Error ? err.message : "Intenta de nuevo.",
+      );
     } finally {
       setBusyId(null);
     }
@@ -159,7 +156,9 @@ export function FaqsPanel() {
                 id="faq-question"
                 required
                 value={form.question}
-                onChange={(event) => setForm((current) => ({ ...current, question: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, question: event.target.value }))
+                }
               />
             </div>
             <div className="flex flex-col gap-2 sm:col-span-2">
@@ -169,7 +168,9 @@ export function FaqsPanel() {
                 required
                 rows={4}
                 value={form.answer}
-                onChange={(event) => setForm((current) => ({ ...current, answer: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, answer: event.target.value }))
+                }
               />
             </div>
             <div className="flex flex-col gap-2">
@@ -179,16 +180,23 @@ export function FaqsPanel() {
                 type="number"
                 min={0}
                 value={form.position}
-                onChange={(event) => setForm((current) => ({ ...current, position: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, position: event.target.value }))
+                }
               />
             </div>
-            <label htmlFor="faq-published" className="flex cursor-pointer items-center gap-2.5 self-end pb-2">
+            <label
+              htmlFor="faq-published"
+              className="flex cursor-pointer items-center gap-2.5 self-end pb-2"
+            >
               <input
                 id="faq-published"
                 type="checkbox"
                 className="size-4 cursor-pointer accent-[hsl(var(--brand))]"
                 checked={form.published}
-                onChange={(event) => setForm((current) => ({ ...current, published: event.target.checked }))}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, published: event.target.checked }))
+                }
               />
               <span className="text-sm">Publicar inmediatamente</span>
             </label>
@@ -201,18 +209,6 @@ export function FaqsPanel() {
                 <Button type="button" variant="outline" onClick={reset} disabled={saving}>
                   <X aria-hidden /> Cancelar
                 </Button>
-              )}
-              {status && (
-                <p
-                  className={
-                    status.tone === "ok"
-                      ? "text-sm font-semibold text-[hsl(var(--success))]"
-                      : "text-sm font-semibold text-destructive"
-                  }
-                  role={status.tone === "ok" ? "status" : "alert"}
-                >
-                  {status.message}
-                </p>
               )}
             </div>
           </form>
@@ -256,7 +252,7 @@ export function FaqsPanel() {
               variant="destructive"
               size="icon"
               disabled={busyId === faq.id}
-              onClick={() => removeFaq(faq)}
+              onClick={() => void removeFaq(faq)}
               aria-label={`Eliminar pregunta: ${faq.question}`}
               title="Eliminar pregunta"
             >

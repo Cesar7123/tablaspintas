@@ -1,10 +1,11 @@
 "use client";
 
-import { Formik, Form, Field, ErrorMessage, useFormikContext } from "formik";
+import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import { Button } from "../atoms/Button";
 import { api } from "@/lib/api";
 import { useAuth } from "../auth/AuthContext";
+import { notifyError, notifySuccess } from "@/lib/alerts";
 
 export function ContactForm() {
   const { user } = useAuth();
@@ -33,10 +34,11 @@ export function ContactForm() {
         try {
           await api.contact(values);
           actions.resetForm();
-          actions.setStatus("Gracias. Te escribiremos muy pronto.");
+          void notifySuccess("Mensaje enviado", "Gracias. Te escribiremos muy pronto.");
         } catch (error) {
-          actions.setStatus(
-            error instanceof Error ? error.message : "No pudimos enviar tu mensaje.",
+          void notifyError(
+            "No pudimos enviar tu mensaje",
+            error instanceof Error ? error.message : "Intenta de nuevo.",
           );
         } finally {
           actions.setSubmitting(false);
@@ -54,6 +56,8 @@ export function ContactForm() {
           component="span"
           className="field-error text-xs text-raspberry"
         />
+        <label htmlFor="subject">Asunto</label>
+        <Field id="subject" name="subject" placeholder="¿En qué podemos ayudarte?" />
         <label htmlFor="phone">Teléfono</label>
         <Field id="phone" name="phone" type="tel" placeholder="+52 55 0000 0000" />
         <label htmlFor="message">Cuéntanos un poco más</label>
@@ -70,22 +74,7 @@ export function ContactForm() {
           className="field-error text-xs text-raspberry"
         />
         <Button type="submit">Enviar mensaje</Button>
-        <FormikStatus />
       </Form>
     </Formik>
   );
-}
-
-function FormikStatus() {
-  const { status } = useFormikContext<{
-    name: string;
-    email: string;
-    phone: string;
-    message: string;
-  }>();
-  return status ? (
-    <p className="form-status" role="status">
-      {status}
-    </p>
-  ) : null;
 }

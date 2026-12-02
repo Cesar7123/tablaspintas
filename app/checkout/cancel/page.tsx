@@ -9,6 +9,7 @@ import {
   readCheckoutReturnContext,
   type CheckoutReturnContext,
 } from "@/lib/checkout-return";
+import { notifyInfo } from "@/lib/alerts";
 
 export default function CheckoutCancelPage() {
   const [context, setContext] = useState<CheckoutReturnContext | null>(null);
@@ -17,6 +18,10 @@ export default function CheckoutCancelPage() {
     const savedContext = readCheckoutReturnContext();
     setContext(savedContext);
     clearCheckoutReturnContext();
+    void notifyInfo(
+      "Pago cancelado",
+      "No se confirmó tu pago y el curso no se ha activado. Puedes revisar el estado de tu inscripción en tu academia.",
+    );
   }, []);
 
   return (
@@ -29,11 +34,8 @@ export default function CheckoutCancelPage() {
           <CircleX aria-hidden="true" size={30} />
         </span>
         <p className="checkout-v2-eyebrow">TABLAS PINTAS · CHECKOUT</p>
-        <h1>Pago cancelado</h1>
-        <p>
-          No se confirmó tu pago y el curso no se ha activado. Si llegaste aquí por error, puedes
-          revisar el estado de tu inscripción en tu academia.
-        </p>
+        <h1>¿Qué quieres hacer ahora?</h1>
+        <p>Puedes revisar tus inscripciones en tu academia o volver al curso.</p>
         <div className="checkout-return-actions">
           <Link className="checkout-return-primary" href="/dashboard">
             Ir a mi academia

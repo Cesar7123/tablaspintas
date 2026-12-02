@@ -11,6 +11,7 @@ import { isAdmin, useAuth } from "@/components/auth/AuthContext";
 import { api, Certificate, Course, Enrollment, resolveAssetUrl } from "@/lib/api";
 import { CourseMaterialDownload } from "@/components/organisms/CourseMaterialDownload";
 import { CourseComments } from "@/components/organisms/CourseComments";
+import { notifyError } from "@/lib/alerts";
 
 export default function CourseDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -31,7 +32,10 @@ export default function CourseDetailPage() {
         if (!cancelled) setCourse(data);
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
+        if (cancelled) return;
+        const message = err instanceof Error ? err.message : "No pudimos cargar este curso.";
+        setError(message);
+        void notifyError("No pudimos cargar el curso", message);
       });
     return () => {
       cancelled = true;
@@ -76,7 +80,9 @@ export default function CourseDetailPage() {
       })
       .catch(() => {
         if (!cancelled) {
-          setAccessError("No pudimos validar tu acceso. Recarga la página para intentarlo de nuevo.");
+          const message = "Recarga la página para validar tu acceso nuevamente.";
+          setAccessError(message);
+          void notifyError("No pudimos validar tu acceso", message);
         }
       })
       .finally(() => {
@@ -95,9 +101,6 @@ export default function CourseDetailPage() {
       <>
         <Navigation solid />
         <main className="catalog-page">
-          <p className="form-status" role="alert">
-            {error}
-          </p>
           <button onClick={() => router.back()}>Volver</button>
         </main>
       </>
@@ -155,9 +158,7 @@ export default function CourseDetailPage() {
           <p>
             Imparte <strong>{course.instructor_name}</strong>
           </p>
-          {(!enrollment ||
-            enrollment.status === "pending" ||
-            enrollment.status === "expired") && (
+          {(!enrollment || enrollment.status === "pending" || enrollment.status === "expired") && (
             <strong className="font-brand text-4xl text-[#faa032]">
               ${Number(course.price_mxn).toLocaleString("es-MX")} MXN
             </strong>

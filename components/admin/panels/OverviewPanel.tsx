@@ -8,19 +8,22 @@ import { DataTable } from "../DataTable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { notifyError } from "@/lib/alerts";
 
 export function OverviewPanel() {
   const [data, setData] = useState<any>();
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
+    setError("");
     api
       .adminAnalytics()
-      .then((payload) => {
-        setData(payload);
-        setError("");
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "No pudimos cargar el resumen."));
+      .then((payload) => setData(payload))
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : "No pudimos cargar el resumen.";
+        setError(message);
+        void notifyError("No pudimos cargar el resumen", message);
+      });
   }, []);
 
   useEffect(() => {
@@ -31,16 +34,9 @@ export function OverviewPanel() {
     return (
       <>
         <PageHeader title="Resumen" description="Rendimiento de Tablas Pintas en tiempo real." />
-        <Card className="border-destructive/40">
-          <CardContent className="flex flex-col items-start gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-            <Button variant="outline" onClick={load}>
-              Reintentar
-            </Button>
-          </CardContent>
-        </Card>
+        <Button variant="outline" onClick={load}>
+          Reintentar
+        </Button>
       </>
     );
 

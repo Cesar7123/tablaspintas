@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { renderPdfPage, PdfSource } from "@/lib/pdf-render";
 import type { CertificatePoint } from "@/lib/api";
 import type { Placement } from "./CertificatePlacer";
+import { notifyError } from "@/lib/alerts";
 
 type Target = keyof Placement;
 
@@ -45,7 +46,13 @@ function CertificateCanvas({
         if (!cancelled) setStatus("ready");
       })
       .catch(() => {
-        if (!cancelled) setStatus("error");
+        if (!cancelled) {
+          setStatus("error");
+          void notifyError(
+            "No se pudo mostrar la página del PDF",
+            "Cierra esta ventana e intenta cargar el archivo nuevamente.",
+          );
+        }
       });
     return () => {
       cancelled = true;
@@ -84,11 +91,7 @@ function CertificateCanvas({
             Cargando página del certificado…
           </p>
         )}
-        {status === "error" && (
-          <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-destructive">
-            No se pudo mostrar la página del PDF. Cierra esta ventana e intenta cargar el archivo nuevamente.
-          </p>
-        )}
+
         {status === "ready" &&
           TARGETS.map(({ key, marker, color }) => {
             const point = placement[key];
@@ -194,7 +197,10 @@ export function CertificateLocatorModal({
       >
         <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
           <div>
-            <h2 id="certificate-locator-title" className="font-display text-xl font-semibold text-foreground">
+            <h2
+              id="certificate-locator-title"
+              className="font-display text-xl font-semibold text-foreground"
+            >
               Ubicar campos del certificado
             </h2>
             <p id="certificate-locator-description" className="mt-1 text-sm text-muted-foreground">
@@ -221,7 +227,11 @@ export function CertificateLocatorModal({
             onPlace={(target, point) => setDraft((current) => ({ ...current, [target]: point }))}
           />
           <aside className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2" role="group" aria-label="Campo del certificado a ubicar">
+            <div
+              className="flex flex-col gap-2"
+              role="group"
+              aria-label="Campo del certificado a ubicar"
+            >
               {TARGETS.map(({ key, label, color }) => (
                 <Button
                   key={key}
@@ -231,7 +241,10 @@ export function CertificateLocatorModal({
                   onClick={() => setActiveTarget(key)}
                   className="justify-start"
                 >
-                  <span aria-hidden className={cn("mr-1 size-2.5 rounded-full", color.split(" ")[0])} />
+                  <span
+                    aria-hidden
+                    className={cn("mr-1 size-2.5 rounded-full", color.split(" ")[0])}
+                  />
                   {label}
                   {draft[key] && <Check aria-label="Ubicado" className="ml-auto" />}
                 </Button>
@@ -275,8 +288,8 @@ export function CertificateLocatorModal({
               </div>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              {Object.values(draft).filter(Boolean).length} de 3 campos ubicados. Las posiciones se guardan
-              en el formulario al aplicar.
+              {Object.values(draft).filter(Boolean).length} de 3 campos ubicados. Las posiciones se
+              guardan en el formulario al aplicar.
             </p>
           </aside>
         </div>

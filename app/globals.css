@@ -2848,3 +2848,211 @@ textarea:focus-visible {
     font-size: 20px;
   }
 }
+
+/* Data-driven landing: CMS media, editorial concept and catalog conversion. */
+.hero-background-media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-copy h1 > span,
+.hero-copy h1 > em {
+  display: block;
+}
+.hero-variant-grid {
+  background-color: var(--dark);
+  background-position: 72% center;
+}
+.hero-variant-grid .hero-overlay {
+  background: linear-gradient(90deg, #1a100bf5 0%, #1a100bd9 42%, #1a100b38 72%);
+}
+.hero-variant-grid .hero-copy {
+  width: min(650px, 58vw);
+}
+.hero-variant-editorial .hero-copy {
+  padding-top: 130px;
+}
+.hero-variant-editorial .hero-copy h1 {
+  font-size: clamp(5rem, 12vw, 10rem);
+}
+.hero-variant-editorial .hero-overlay {
+  background: linear-gradient(90deg, #34221be6 0%, #34221b8c 52%, #34221b2e 100%);
+}
+.hero-pagination {
+  position: absolute;
+  right: clamp(24px, 6vw, 88px);
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--cream);
+}
+.hero-page-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hero-page-dots button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  position: relative;
+}
+.hero-page-dots button::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 20px;
+  width: 16px;
+  height: 3px;
+  background: #f5f2ed80;
+  transition: background 180ms ease;
+}
+.hero-page-dots button.active::after,
+.hero-page-dots button:hover::after {
+  background: var(--mustard);
+}
+.hero-page-arrow {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #f5f2ed66;
+  border-radius: 50%;
+  background: #33231f66;
+  color: var(--cream);
+  font-size: 20px;
+  transition:
+    border-color 180ms ease,
+    color 180ms ease;
+}
+.hero-page-arrow:hover {
+  border-color: var(--mustard);
+  color: var(--mustard);
+}
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+}
+.pillar-editorial {
+  position: relative;
+}
+.pillar-editorial::before {
+  content: "";
+  position: absolute;
+  top: -38px;
+  left: 0;
+  width: 64px;
+  height: 1px;
+  background: var(--mustard);
+}
+.pillar-editorial.reverse::before {
+  right: 0;
+  left: auto;
+}
+.pillar-editorial .image-frame {
+  box-shadow: 14px 14px 0 var(--beige);
+}
+.pillar-editorial.reverse .image-frame {
+  box-shadow: -14px 14px 0 var(--beige);
+}
+.catalog-cta {
+  max-width: 1170px;
+  margin: 56px auto 0;
+  padding: clamp(24px, 4vw, 42px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background: var(--beige);
+}
+.catalog-cta > div {
+  max-width: 690px;
+}
+.catalog-cta-index {
+  color: var(--ember);
+  font:
+    12px var(--font-subtitle),
+    cursive;
+  letter-spacing: 2px;
+}
+.catalog-cta h3 {
+  margin: 10px 0 8px;
+  color: var(--leaf);
+  font:
+    400 clamp(1.8rem, 3.5vw, 2.8rem)/1.05 var(--font-display),
+    cursive;
+}
+.catalog-cta p {
+  margin: 0;
+  color: var(--muted);
+}
+.catalog-cta .button {
+  flex: 0 0 auto;
+}
+.quote-rating {
+  display: flex;
+  gap: 4px;
+  margin-top: 22px;
+  color: var(--mustard);
+}
+.quote-rating svg {
+  width: 16px;
+  height: 16px;
+}
+.quote-card footer small {
+  margin-top: 7px;
+  color: var(--mustard);
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+@media (max-width: 800px) {
+  .hero-pagination {
+    right: 20px;
+    bottom: 18px;
+    gap: 6px;
+  }
+  .hero-copy {
+    padding-bottom: 80px;
+  }
+  .hero-variant-grid .hero-copy {
+    width: calc(100% - 90px);
+  }
+  .hero-variant-editorial .hero-copy {
+    padding-top: 60px;
+  }
+  .hero-variant-editorial .hero-copy h1 {
+    font-size: clamp(4rem, 19vw, 6.5rem);
+  }
+  .marquee-item {
+    gap: 14px;
+  }
+  .pillar-editorial .image-frame,
+  .pillar-editorial.reverse .image-frame {
+    box-shadow: 8px 8px 0 var(--beige);
+  }
+  .catalog-cta {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: 36px;
+  }
+  .catalog-cta .button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-background-media {
+    display: none;
+  }
+  .pillar-editorial .image-frame,
+  .pillar-editorial.reverse .image-frame {
+    box-shadow: none;
+  }
+}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, LoaderCircle } from "lucide-react";
 import { ApiError, type Certificate, downloadProtectedFile } from "@/lib/api";
+import { notifyError } from "@/lib/alerts";
 
 export function CertificateDownload({
   certificate,
@@ -14,7 +15,6 @@ export function CertificateDownload({
   label?: string;
 }) {
   const [isDownloading, setIsDownloading] = useState(false);
-  const [error, setError] = useState("");
 
   if (certificate.pdf_available !== true) {
     return (
@@ -26,7 +26,6 @@ export function CertificateDownload({
 
   const download = async () => {
     if (isDownloading) return;
-    setError("");
     setIsDownloading(true);
     try {
       await downloadProtectedFile(
@@ -35,15 +34,15 @@ export function CertificateDownload({
       );
     } catch (cause) {
       const status = cause instanceof ApiError ? cause.status : undefined;
-      setError(
+      const message =
         status === 401
           ? "Inicia sesión para descargar tu certificado."
           : status === 403
             ? "No tienes acceso a este certificado."
             : status === 404
               ? "Certificado no encontrado."
-              : "No se pudo descargar el certificado. Intenta de nuevo.",
-      );
+              : "No se pudo descargar el certificado. Intenta de nuevo.";
+      void notifyError("No se pudo descargar el certificado", message);
     } finally {
       setIsDownloading(false);
     }
@@ -64,11 +63,6 @@ export function CertificateDownload({
         )}
         {isDownloading ? "Descargando…" : label}
       </button>
-      {error && (
-        <span className="text-left text-sm text-[#A6322F]" role="alert">
-          {error}
-        </span>
-      )}
     </span>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { Formik, Form, Field, ErrorMessage, useFormikContext } from "formik";
+import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import { Button } from "../atoms/Button";
 import { ApiUser } from "@/lib/api";
 import { useAuth } from "../auth/AuthContext";
+import { notifyError, notifySuccess } from "@/lib/alerts";
 
 export function ProfileForm({ user }: { user: ApiUser }) {
   const { updateProfile } = useAuth();
@@ -23,10 +24,11 @@ export function ProfileForm({ user }: { user: ApiUser }) {
       onSubmit={async (values, actions) => {
         try {
           await updateProfile({ full_name: values.name, phone: values.phone });
-          actions.setStatus("Cambios guardados correctamente.");
+          void notifySuccess("Cambios guardados correctamente.");
         } catch (error) {
-          actions.setStatus(
-            error instanceof Error ? error.message : "No pudimos guardar los cambios.",
+          void notifyError(
+            "No pudimos guardar los cambios",
+            error instanceof Error ? error.message : "Intenta de nuevo.",
           );
         } finally {
           actions.setSubmitting(false);
@@ -47,17 +49,7 @@ export function ProfileForm({ user }: { user: ApiUser }) {
         <label htmlFor="profile-phone">Teléfono</label>
         <Field id="profile-phone" name="phone" />
         <Button type="submit">Guardar cambios</Button>
-        <ProfileStatus />
       </Form>
     </Formik>
   );
-}
-
-function ProfileStatus() {
-  const { status } = useFormikContext<{ name: string; email: string; phone: string }>();
-  return status ? (
-    <p className="form-status" role="status">
-      {status}
-    </p>
-  ) : null;
 }

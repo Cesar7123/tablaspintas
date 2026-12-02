@@ -5,6 +5,7 @@ import { InteriorHeader } from "@/components/organisms/InteriorHeader";
 import { CourseCard } from "@/components/molecules/CourseCard";
 import { useCoursesStore } from "@/lib/course-store";
 import { toCourseCard } from "@/lib/course-card";
+import { notifyError } from "@/lib/alerts";
 
 export default function CoursesCatalogPage() {
   const [search, setSearch] = useState("");
@@ -32,7 +33,10 @@ export default function CoursesCatalogPage() {
     let active = true;
     setError("");
     fetchCourses(query).catch((err: unknown) => {
-      if (active) setError(err instanceof Error ? err.message : "No se pudieron cargar los cursos.");
+      if (!active) return;
+      const message = err instanceof Error ? err.message : "No se pudieron cargar los cursos.";
+      setError(message);
+      void notifyError("No se pudieron cargar los cursos", message);
     });
     return () => {
       active = false;
@@ -74,12 +78,7 @@ export default function CoursesCatalogPage() {
             <option value="price_desc">Precio mayor</option>
           </select>
         </div>
-        {error && (
-          <p className="form-status" role="alert">
-            {error}
-          </p>
-        )}
-        {!loading && !courses.length && (
+        {!loading && !error && !courses.length && (
           <p className="form-status">No encontramos cursos con esos filtros.</p>
         )}
         <div className="catalog-grid">

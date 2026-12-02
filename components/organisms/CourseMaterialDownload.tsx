@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, LoaderCircle } from "lucide-react";
 import { ApiError, downloadProtectedFile } from "@/lib/api";
+import { notifyError } from "@/lib/alerts";
 
 export function CourseMaterialDownload({
   courseId,
@@ -12,12 +13,10 @@ export function CourseMaterialDownload({
   courseTitle: string;
 }) {
   const [downloading, setDownloading] = useState(false);
-  const [error, setError] = useState("");
 
   const downloadMaterial = async () => {
     if (downloading) return;
     setDownloading(true);
-    setError("");
     try {
       await downloadProtectedFile(
         `/courses/${encodeURIComponent(courseId)}/help-material`,
@@ -25,15 +24,15 @@ export function CourseMaterialDownload({
       );
     } catch (cause) {
       const status = cause instanceof ApiError ? cause.status : undefined;
-      setError(
+      const message =
         status === 401
           ? "Inicia sesión para descargar el material."
           : status === 403
             ? "Tu compra debe estar completada para descargar el material."
             : status === 404
               ? "Este curso aún no tiene material disponible."
-              : "No se pudo descargar el material. Intenta de nuevo.",
-      );
+              : "No se pudo descargar el material. Intenta de nuevo.";
+      void notifyError("No se pudo descargar el material", message);
     } finally {
       setDownloading(false);
     }
@@ -54,11 +53,6 @@ export function CourseMaterialDownload({
         )}
         {downloading ? "Descargando…" : "Descargar material de apoyo"}
       </button>
-      {error && (
-        <p className="max-w-xl text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

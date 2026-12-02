@@ -23,13 +23,7 @@ import { CourseContentEditor } from "../CourseContentEditor";
 import { DateTime, toInputValue } from "../DateTime";
 import { StatusBadge } from "../StatusBadge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -173,7 +167,9 @@ export function CoursesPanel() {
     try {
       const data = await api.adminCourses(`limit=50&page=${nextPage}`);
       setCourses((current) => [...current, ...data.courses]);
-      setHasMore((data.pagination?.current_page ?? nextPage) < (data.pagination?.total_pages ?? nextPage));
+      setHasMore(
+        (data.pagination?.current_page ?? nextPage) < (data.pagination?.total_pages ?? nextPage),
+      );
       setNextPage((data.pagination?.current_page ?? nextPage) + 1);
     } catch (err) {
       void notifyError("No se pudieron cargar más cursos", errorText(err, "Intenta de nuevo."));
@@ -212,7 +208,10 @@ export function CoursesPanel() {
     published: form.published,
   });
 
-  const applyCourse = (course: AdminCourse, previews: { help?: File | null; certificate?: File | null }) => {
+  const applyCourse = (
+    course: AdminCourse,
+    previews: { help?: File | null; certificate?: File | null },
+  ) => {
     setForm(toForm(course));
     setThumbnailFile(null);
     setModules(course.course_content ?? []);
@@ -231,6 +230,7 @@ export function CoursesPanel() {
       if (missing.length) {
         throw new Error(`La API no devolvió: ${missing.join(", ")}.`);
       }
+      let certificatePreviewError = "";
       const [helpPreview, certificatePreview] = await Promise.all([
         full.help_material_url || full.help_material_available
           ? fetchProtectedFile(
@@ -241,10 +241,19 @@ export function CoursesPanel() {
         fetchProtectedFile(
           `/admin/courses/${encodeURIComponent(course.id)}/certificate-template`,
           `${course.title}-plantilla-certificado.pdf`,
-        ).catch(() => null),
+        ).catch((err) => {
+          certificatePreviewError = errorText(err, "Intenta cargar la plantilla nuevamente.");
+          return null;
+        }),
       ]);
       if (request !== editRequest.current) return;
       closeAlert();
+      if (certificatePreviewError) {
+        void notifyError(
+          "No se pudo cargar la vista previa del certificado",
+          certificatePreviewError,
+        );
+      }
       setEditingCourseId(course.id);
       applyCourse(full, { help: helpPreview, certificate: certificatePreview });
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -353,7 +362,9 @@ export function CoursesPanel() {
       await api.updateCourse(course.id, { published: !course.published });
       useCoursesStore.getState().invalidate();
       setCourses((current) =>
-        current.map((item) => (item.id === course.id ? { ...item, published: !course.published } : item)),
+        current.map((item) =>
+          item.id === course.id ? { ...item, published: !course.published } : item,
+        ),
       );
       void notifySuccess(course.published ? "Curso despublicado" : "Curso publicado", course.title);
     } catch (err) {
@@ -517,11 +528,6 @@ export function CoursesPanel() {
                   disabled={saving}
                 />
               )}
-              {hasStoredCertificate && !certificateFile && !certificatePreviewFile && (
-                <p className="text-sm text-muted-foreground" role="status">
-                  La plantilla está guardada, pero no se pudo cargar su vista previa protegida.
-                </p>
-              )}
             </div>
             <label
               htmlFor="course-published"
@@ -559,23 +565,40 @@ export function CoursesPanel() {
         rows={courses.map((course) => [
           <div key={`title-${course.id}`} className="flex min-w-44 items-center gap-3">
             {course.thumbnail_url ? (
-              <img src={resolveAssetUrl(course.thumbnail_url)} alt="" className="size-12 rounded-md object-cover" />
+              <img
+                src={resolveAssetUrl(course.thumbnail_url)}
+                alt=""
+                className="size-12 rounded-md object-cover"
+              />
             ) : (
-              <div aria-hidden className="flex size-12 items-center justify-center rounded-md bg-muted text-xs font-semibold text-muted-foreground">
+              <div
+                aria-hidden
+                className="flex size-12 items-center justify-center rounded-md bg-muted text-xs font-semibold text-muted-foreground"
+              >
                 TP
               </div>
             )}
             <div>
               <p className="font-semibold">{course.title}</p>
-              {course.subtitle && <p className="max-w-52 truncate text-xs text-muted-foreground">{course.subtitle}</p>}
+              {course.subtitle && (
+                <p className="max-w-52 truncate text-xs text-muted-foreground">{course.subtitle}</p>
+              )}
             </div>
           </div>,
           course.instructor_name,
-          new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(course.price_mxn),
+          new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(
+            course.price_mxn,
+          ),
           course.date_of_transmission
-            ? new Date(course.date_of_transmission).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })
+            ? new Date(course.date_of_transmission).toLocaleString("es-MX", {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })
             : "—",
-          <StatusBadge key={`state-${course.id}`} value={course.published ? "published" : "draft"} />,
+          <StatusBadge
+            key={`state-${course.id}`}
+            value={course.published ? "published" : "draft"}
+          />,
           <div key={`actions-${course.id}`} className="flex flex-wrap items-center gap-2">
             <Button
               type="button"

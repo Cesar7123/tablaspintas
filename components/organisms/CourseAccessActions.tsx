@@ -35,9 +35,7 @@ export function CourseAccessActions({
     return () => window.clearInterval(interval);
   }, []);
 
-  const wrapperClass = centered
-    ? "flex flex-wrap justify-center gap-3"
-    : "flex flex-wrap gap-3";
+  const wrapperClass = centered ? "flex flex-wrap justify-center gap-3" : "flex flex-wrap gap-3";
 
   if (isLoading) {
     return (
@@ -47,13 +45,7 @@ export function CourseAccessActions({
     );
   }
 
-  if (error) {
-    return (
-      <p className="font-display text-base text-[#8C5A32]" role="alert">
-        {error}
-      </p>
-    );
-  }
+  if (error) return null;
 
   if (now === null) {
     return (
@@ -66,7 +58,8 @@ export function CourseAccessActions({
   if (enrollment?.status === "pending") {
     return (
       <p className="max-w-xl font-display text-base text-[#8C5A32]" role="status">
-        Pago pendiente. Estamos esperando la confirmación de la pasarela. El acceso al curso aún no está disponible.
+        Pago pendiente. Estamos esperando la confirmación de la pasarela. El acceso al curso aún no
+        está disponible.
       </p>
     );
   }
@@ -89,8 +82,7 @@ export function CourseAccessActions({
     Number.isFinite(sessionStart) &&
     now <= sessionStart + 60 * 60 * 1000;
   const canWatchRecording =
-    Boolean(course.google_drive_recorded_link) &&
-    (!course.google_meet_link || !canJoinLive);
+    Boolean(course.google_drive_recorded_link) && (!course.google_meet_link || !canJoinLive);
 
   return (
     <div className={wrapperClass}>

@@ -1,36 +1,70 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Navigation } from "../organisms/Navigation";
 import { Hero } from "../organisms/Hero";
 import { Pillars } from "../organisms/Pillars";
 import { Courses } from "../organisms/Courses";
 import { Testimonials } from "../organisms/Testimonials";
 import { Contact } from "../organisms/Contact";
+import { ComingSoon } from "../organisms/ComingSoon";
 import { Footer } from "../organisms/Footer";
 import { Reveal } from "../atoms/Reveal";
-// Opciones de hero: descomenta sólo una para probar una dirección alternativa.
-import { HeroGridVariant, HeroEditorialVariant } from "../organisms/HeroVariants";
+import { api } from "@/lib/api";
+import type { HomeLandingData } from "@/lib/home-landing";
+
+const FALLBACK_MARQUEE = ["Composición visual", "Cursos en vivo", "Certificados"];
 
 export function LandingPage() {
+  const [landing, setLanding] = useState<HomeLandingData | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .homeLanding()
+      .then((data) => {
+        if (!cancelled) setLanding(data);
+      })
+      .catch(() => {
+        // Static editorial content remains usable when the public CMS is unavailable.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const marquee = landing?.marquee.length ? landing.marquee : FALLBACK_MARQUEE;
+
+  if (landing?.content.is_visible === false) return <ComingSoon />;
+
   return (
     <>
       <Navigation />
-      <Hero />
-      {/* Para mostrar una variante manualmente, reemplaza Hero por HeroGridVariant o HeroEditorialVariant. */}
+      <Hero content={landing?.content} />
       <div className="marquee" aria-label="Especialidades">
-        <span>Composición visual</span>
-        <b />
-        <span>Cursos en vivo</span>
-        <b />
-        <span>Certificados</span>
+        {marquee.map((item, index) => (
+          <span className="marquee-item" key={`${item}-${index}`}>
+            {index > 0 && <b aria-hidden="true" />}
+            <span>{item}</span>
+          </span>
+        ))}
       </div>
       <main id="contenido">
         <Reveal>
-          <Pillars />
+          <Pillars
+            sections={landing?.content.about_sections}
+            variant={landing?.content.concept_variant ?? "default"}
+          />
         </Reveal>
         <Reveal>
-          <Courses />
+          <Testimonials comments={landing?.content.selected_comments} />
         </Reveal>
         <Reveal>
-          <Testimonials />
+          <Courses
+            courses={landing?.courses}
+            ctaTitle={landing?.content.cta_title}
+            ctaLink={landing?.content.cta_link}
+          />
         </Reveal>
         <Reveal>
           <Contact />

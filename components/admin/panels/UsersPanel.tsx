@@ -8,6 +8,7 @@ import { DataTable } from "../DataTable";
 import { StatusBadge } from "../StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { notifyError } from "@/lib/alerts";
 
 export function UsersPanel() {
   const [data, setData] = useState<any>();
@@ -19,7 +20,13 @@ export function UsersPanel() {
     api
       .adminUsers(term ? `search=${encodeURIComponent(term)}` : "")
       .then((payload) => setData(payload))
-      .catch(() => setData({ users: [] }))
+      .catch((error) => {
+        setData({ users: [] });
+        void notifyError(
+          "No pudimos cargar los usuarios",
+          error instanceof Error ? error.message : "Intenta de nuevo.",
+        );
+      })
       .finally(() => setLoading(false));
   }, []);
 
