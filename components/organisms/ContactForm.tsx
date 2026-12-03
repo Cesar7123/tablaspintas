@@ -17,7 +17,7 @@ export function ContactForm() {
         name: user?.full_name ?? "",
         email: user?.email ?? "",
         phone: user?.phone ?? "",
-        subject: "Información general",
+        subject: "",
         message: "",
       }}
       validationSchema={Yup.object({

@@ -125,7 +125,6 @@ export function Hero({ content }: { content?: CmsPageContent }) {
         aria-label={slides.length > 1 ? `${activeIndex + 1} de ${slides.length}` : undefined}
         aria-live="polite"
       >
-        <Eyebrow tone="gold">{content?.first_text || "Arte • Sabor • Presentación"}</Eyebrow>
         <HeroTitle title={activeSlide.title || "Tablas\nPintas"} />
         {activeSlide.hero_subtitle && <p className="hero-title">{activeSlide.hero_subtitle}</p>}
         <p className="hero-description">{activeSlide.text || FALLBACK_DESCRIPTION}</p>

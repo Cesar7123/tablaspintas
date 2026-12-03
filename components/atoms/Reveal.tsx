@@ -12,7 +12,7 @@ export function Reveal({ children, className = "" }: { children: React.ReactNode
     const element = ref.current;
     if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const context = gsap.context(() => {
-      gsap.from(element, { opacity: 0, y: 20, duration: 0.45, ease: "power2.out", scrollTrigger: { trigger: element, start: "top 88%", once: true } });
+      gsap.from(element, { opacity: 0, y: 20, duration: 0.45, ease: "power2.out", scrollTrigger: { trigger: element, start: "top bottom", once: true } });
     }, element);
     return () => context.revert();
   }, []);
