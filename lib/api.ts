@@ -6,30 +6,32 @@ import {
   type HomeLandingResponse,
 } from "@/lib/home-landing";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://localhost:3000/v1").replace(
-  /\/$/,
-  "",
-);
+const DEFAULT_API_URL =
+  process.env.NODE_ENV === "production"
+    ? "https://api.tablaspintas.com/v1"
+    : "http://localhost:3000/v1";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL).replace(/\/+$/, "");
+
+function apiRequestUrl(path: string) {
+  if (/^https?:\/\//i.test(path)) {
+    const url = new URL(path);
+    const apiOrigin = new URL(API_URL).origin;
+    if (url.origin !== apiOrigin) {
+      throw new Error("Protected resource must use the configured API origin.");
+    }
+    return url.toString();
+  }
+  return `${API_URL}/${path.replace(/^\/+/, "")}`;
+}
 
 export function resolveAssetUrl(value?: string | null) {
   if (!value) return "";
 
   try {
-    const appIsLocal =
-      typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
     const apiOrigin = new URL(API_URL).origin;
-    const base = appIsLocal ? "http://localhost:3000" : apiOrigin;
-    const url = new URL(value, base);
+    const url = new URL(value, `${apiOrigin}/`);
     if (!["http:", "https:", "blob:", "data:"].includes(url.protocol.toLowerCase())) return "";
-    if (
-      appIsLocal &&
-      (url.hostname === "localhost" || url.hostname === "127.0.0.1")
-    ) {
-      url.protocol = "http:";
-      url.hostname = "localhost";
-      url.port = "3000";
-    }
     return url.toString();
   } catch {
     return "";
@@ -372,7 +374,7 @@ function filenameFromDisposition(disposition: string, fallback: string) {
 
 export async function fetchProtectedFile(path: string, fallbackName = "documento.pdf") {
   const request = (token: string | null) =>
-    fetch(`${API_URL}${path}`, {
+    fetch(apiRequestUrl(path), {
       method: "GET",
       credentials: "include",
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -463,7 +465,7 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(apiRequestUrl(path), {
     ...options,
     credentials: "include",
     headers,
@@ -578,7 +580,24 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  // Public CMS read: published content only.
   content: (page: string) => apiFetch<CmsPageContent>(`/content/${page}`),
+  // Protected admin CMS read: returns drafts too. Requires the backend
+  // `GET /v1/admin/content/:pageKey` route (admin JWT); see contract note in
+  // FRONTEND_INTEGRATION.md. The public `content` route stays the fallback for
+  // environments where that route has not shipped yet.
+  adminContent: (page: string) => apiFetch<CmsPageContent>(`/admin/content/${page}`),
+  // Load content for the admin editor: prefer the protected admin route so
+  // unpublished drafts render, then fall back to the published public route.
+  contentForEdit: async (page: string): Promise<CmsPageContent> => {
+    try {
+      return await api.adminContent(page);
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : undefined;
+      if (status !== 404 && status !== 403 && status !== 405) throw error;
+      return await api.content(page);
+    }
+  },
   homeLanding: (options?: { force?: boolean }) => getHomeLanding(options),
   settings: () => apiFetch<SiteSettings>("/site-settings"),
   contact: (body: {

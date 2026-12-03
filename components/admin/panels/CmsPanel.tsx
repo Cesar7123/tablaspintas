@@ -194,7 +194,7 @@ export function CmsPanel() {
     setForm(EMPTY_FORM);
     setSelectedComments([]);
     api
-      .content(page)
+      .contentForEdit(page)
       .then((data) => {
         if (cancelled) return;
         setForm(toForm(data));
