@@ -1912,9 +1912,7 @@ textarea:focus-visible {
 /* Checkout: paired order summary and hosted-payment selection. */
 .checkout-v2-shell {
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 86% 18%, #f0b23e18 0, transparent 28rem),
-    var(--beige);
+  background: radial-gradient(ellipse at 86% 18%, #f0b23e18 0, transparent 28rem), var(--beige);
   color: var(--ink);
 }
 .checkout-v2-nav {
@@ -1950,13 +1948,17 @@ textarea:focus-visible {
 .checkout-v2-eyebrow {
   margin: 0 0 9px;
   color: var(--ember);
-  font: 12px var(--font-subtitle), cursive;
+  font:
+    12px var(--font-subtitle),
+    cursive;
   letter-spacing: 2px;
 }
 .checkout-v2-intro h1 {
   margin: 0;
   color: #8c5a32;
-  font: 400 clamp(2.5rem, 5vw, 4rem)/1.05 var(--font-display), cursive;
+  font:
+    400 clamp(2.5rem, 5vw, 4rem)/1.05 var(--font-display),
+    cursive;
 }
 .checkout-v2-intro h1 em {
   color: var(--ember);
@@ -1993,11 +1995,15 @@ textarea:focus-visible {
 .checkout-v2-card-heading h2 {
   margin: 0;
   color: #3d3530;
-  font: 400 1.7rem/1.2 var(--font-display), cursive;
+  font:
+    400 1.7rem/1.2 var(--font-display),
+    cursive;
 }
 .checkout-v2-step {
   color: #bda990;
-  font: 400 1.25rem var(--font-display), cursive;
+  font:
+    400 1.25rem var(--font-display),
+    cursive;
 }
 .checkout-v2-course {
   display: flex;
@@ -2017,7 +2023,9 @@ textarea:focus-visible {
   border-radius: 8px;
   background: #e8dfd2;
   color: var(--ember);
-  font: 400 1.7rem var(--font-display), cursive;
+  font:
+    400 1.7rem var(--font-display),
+    cursive;
 }
 .checkout-v2-course-image img {
   display: block;
@@ -2030,13 +2038,17 @@ textarea:focus-visible {
 }
 .checkout-v2-course-label {
   color: #8c5a32;
-  font: 10px var(--font-subtitle), cursive;
+  font:
+    10px var(--font-subtitle),
+    cursive;
   letter-spacing: 1px;
 }
 .checkout-v2-course-info h3 {
   margin: 4px 0 5px;
   color: #7a2a28;
-  font: 600 1.18rem/1.25 var(--font-subtitle), cursive;
+  font:
+    600 1.18rem/1.25 var(--font-subtitle),
+    cursive;
 }
 .checkout-v2-course-info p {
   margin: 0;
@@ -2168,7 +2180,9 @@ textarea:focus-visible {
   display: grid;
   place-items: center;
   border-radius: 7px;
-  font: 700 20px Arial, sans-serif;
+  font:
+    700 20px Arial,
+    sans-serif;
 }
 .stripe-mark {
   background: #635bff;
@@ -2301,9 +2315,7 @@ textarea:focus-visible {
   display: grid;
   place-items: center;
   padding: 80px 20px;
-  background:
-    radial-gradient(ellipse at 82% 15%, #f0b23e20 0, transparent 26rem),
-    var(--beige);
+  background: radial-gradient(ellipse at 82% 15%, #f0b23e20 0, transparent 26rem), var(--beige);
   color: var(--ink);
 }
 .checkout-return-brand {
@@ -2345,7 +2357,9 @@ textarea:focus-visible {
 .checkout-return-card h1 {
   margin: 0;
   color: #8c5a32;
-  font: 400 clamp(2rem, 5vw, 3.1rem)/1.1 var(--font-display), cursive;
+  font:
+    400 clamp(2rem, 5vw, 3.1rem)/1.1 var(--font-display),
+    cursive;
 }
 .checkout-return-card > p:not(.checkout-v2-eyebrow) {
   margin: 16px auto 0;
@@ -2757,9 +2771,7 @@ textarea:focus-visible {
   flex: 1;
   display: flex;
   align-items: center;
-  background:
-    radial-gradient(circle at 78% 42%, #eb6c2326 0%, transparent 55%),
-    var(--dark);
+  background: radial-gradient(circle at 78% 42%, #eb6c2326 0%, transparent 55%), var(--dark);
   color: var(--cream);
   padding: 120px clamp(20px, 8.3vw, 120px);
   overflow: hidden;
@@ -3120,7 +3132,7 @@ textarea:focus-visible {
   text-transform: uppercase;
 }
 .hero-editorial-top {
-  top: 120px;
+  top: 80px;
 }
 .hero-editorial-footer {
   bottom: 28px;
@@ -3143,7 +3155,7 @@ textarea:focus-visible {
     padding: 150px 0 90px;
   }
   .hero-editorial-top {
-    top: 100px;
+    bottom: 60px;
   }
   .hero-editorial-top > span:last-child {
     display: none;
