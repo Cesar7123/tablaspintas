@@ -1,15 +1,22 @@
 import { SectionHeader } from "../molecules/SectionHeader";
+import { EditorialTitle } from "../molecules/EditorialTitle";
 import { QuoteCard } from "../molecules/QuoteCard";
 import { testimonials } from "../../lib/content";
-import type { CmsSelectedComment } from "../../lib/api";
+import { homeCopy } from "../../lib/home-copy";
+import type { CmsSelectedComment, HomeSectionCopy } from "../../lib/api";
 
-export function Testimonials({ comments }: { comments?: CmsSelectedComment[] }) {
+export function Testimonials({
+  comments,
+  copy,
+}: {
+  comments?: CmsSelectedComment[];
+  copy?: HomeSectionCopy;
+}) {
+  const t = copy ?? homeCopy.testimonials;
   return (
     <section id="testimonios" className="testimonials">
-      <SectionHeader eyebrow="Testimonios" dark>
-        Lo que dicen nuestros
-        <br />
-        <em>alumnos</em>
+      <SectionHeader eyebrow={t.eyebrow} dark>
+        <EditorialTitle title={t.title} />
       </SectionHeader>
       <div className="quote-grid">
         {comments?.length

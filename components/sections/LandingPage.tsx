@@ -34,6 +34,7 @@ export function LandingPage() {
   }, []);
 
   const marquee = landing?.marquee.length ? landing.marquee : FALLBACK_MARQUEE;
+  const homeSections = landing?.content.home_sections;
 
   if (landing?.content.is_visible === false) return <ComingSoon />;
 
@@ -54,23 +55,28 @@ export function LandingPage() {
           <Pillars
             sections={landing?.content.about_sections}
             variant={landing?.content.concept_variant ?? "default"}
+            copy={homeSections?.about}
           />
         </Reveal>
         <Reveal>
-          <Testimonials comments={landing?.content.selected_comments} />
+          <Testimonials
+            comments={landing?.content.selected_comments}
+            copy={homeSections?.testimonials}
+          />
         </Reveal>
         <Reveal>
           <Courses
             courses={landing?.courses}
             ctaTitle={landing?.content.cta_title}
             ctaLink={landing?.content.cta_link}
+            copy={homeSections?.courses}
           />
         </Reveal>
         <Reveal>
-          <Contact />
+          <Contact copy={homeSections?.contact} />
         </Reveal>
       </main>
-      <Footer />
+      <Footer copy={homeSections?.footer} />
     </>
   );
 }

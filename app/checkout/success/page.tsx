@@ -13,7 +13,13 @@ import {
 import { api } from "@/lib/api";
 import { notifyError, notifyInfo, notifySuccess } from "@/lib/alerts";
 
-type VerificationState = "checking" | "confirmed" | "pending" | "error" | "missing";
+type VerificationState =
+  | "checking"
+  | "confirmed"
+  | "manual_access"
+  | "pending"
+  | "error"
+  | "missing";
 
 export default function CheckoutSuccessPage() {
   const { user, isLoading, isInitialized } = useAuth();
@@ -53,8 +59,15 @@ export default function CheckoutSuccessPage() {
           );
           if (enrollment) setCourseTitle(enrollment.title);
 
-          if (enrollment?.status === "active" || enrollment?.status === "completed") {
+          const hasAccess =
+            enrollment?.status === "active" || enrollment?.status === "completed";
+          if (hasAccess && enrollment?.payment_status === "completed") {
             setState("confirmed");
+            clearCheckoutReturnContext();
+            return;
+          }
+          if (hasAccess && enrollment?.access_override === "granted") {
+            setState("manual_access");
             clearCheckoutReturnContext();
             return;
           }
@@ -110,12 +123,8 @@ export default function CheckoutSuccessPage() {
             )}
           </span>
           <p className="checkout-v2-eyebrow">TABLAS PINTAS · CHECKOUT</p>
-          <h1>{state === "checking" ? message.title : "Consulta tu academia"}</h1>
-          <p>
-            {state === "checking"
-              ? message.description
-              : "Tu academia muestra el estado actual de tus inscripciones y el acceso disponible."}
-          </p>
+           <h1>{message.title}</h1>
+           <p>{message.description}</p>
 
           {state === "checking" && (
             <span className="checkout-return-spinner" role="status">
@@ -156,6 +165,13 @@ function verificationMessage(state: VerificationState, courseTitle: string) {
       return {
         title: "¡Pago confirmado!",
         description: `${title} ya está activa. Encontrarás el curso en tu academia.`,
+      };
+    case "manual_access":
+      return {
+        title: "Acceso habilitado por administración",
+        description:
+          `${title} ya está disponible en tu academia. El pago sigue pendiente de confirmación; ` +
+          "esta autorización manual no confirma un cobro.",
       };
     case "pending":
       return {

@@ -10,7 +10,9 @@ import {
   type CmsHeroSlide,
   type CmsPageContent,
   type CmsSelectedComment,
+  type UploadFiles,
 } from "@/lib/api";
+import { homeCopy } from "@/lib/home-copy";
 import { PageHeader } from "../PageHeader";
 import { ImageUpload } from "../ImageUpload";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,32 @@ import {
 import { notifyError, notifySuccess } from "@/lib/alerts";
 
 type CmsStatus = "draft" | "published";
+
+type HomeSectionKey = "about" | "testimonials" | "courses" | "contact" | "footer";
+
+type HomeSectionsForm = {
+  about: { eyebrow: string; title: string; description: string };
+  testimonials: { eyebrow: string; title: string };
+  courses: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    catalog_eyebrow: string;
+    catalog_title: string;
+    catalog_description: string;
+    catalog_button_title: string;
+  };
+  contact: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    aside_title: string;
+    email: string;
+    location: string;
+  };
+  footer: { slogan: string; copyright: string };
+};
+
 type CmsForm = {
   first_text: string;
   title: string;
@@ -41,9 +69,17 @@ type CmsForm = {
   status: CmsStatus;
   hero_slides: CmsHeroSlide[];
   about_sections: CmsAboutSection[];
-  selected_comment_ids: string;
+  home_sections: HomeSectionsForm;
 };
 type FormErrors = Record<string, string>;
+
+const EMPTY_HOME_SECTIONS: HomeSectionsForm = {
+  about: { ...homeCopy.about },
+  testimonials: { ...homeCopy.testimonials },
+  courses: { ...homeCopy.courses },
+  contact: { ...homeCopy.contact },
+  footer: { ...homeCopy.footer },
+};
 
 const EMPTY_FORM: CmsForm = {
   first_text: "",
@@ -58,7 +94,7 @@ const EMPTY_FORM: CmsForm = {
   status: "draft",
   hero_slides: [],
   about_sections: [],
-  selected_comment_ids: "",
+  home_sections: EMPTY_HOME_SECTIONS,
 };
 
 const EMPTY_SLIDE: CmsHeroSlide = {
@@ -74,10 +110,87 @@ const EMPTY_SLIDE: CmsHeroSlide = {
   video_url: "",
 };
 
+type HomeSectionFieldDef = {
+  key: HomeSectionKey;
+  label: string;
+  description: string;
+  fields: { field: string; label: string; multiline?: boolean }[];
+};
+
+const HOME_SECTION_FIELDS: HomeSectionFieldDef[] = [
+  {
+    key: "about",
+    label: "Concepto (pilares)",
+    description: "Encabezado de la sección de pilares.",
+    fields: [
+      { field: "eyebrow", label: "Etiqueta" },
+      { field: "title", label: "Título (usa un salto de línea para destacar la última línea)", multiline: true },
+      { field: "description", label: "Descripción", multiline: true },
+    ],
+  },
+  {
+    key: "testimonials",
+    label: "Testimonios",
+    description: "Encabezado de la sección de testimonios.",
+    fields: [
+      { field: "eyebrow", label: "Etiqueta" },
+      { field: "title", label: "Título (usa un salto de línea para destacar la última línea)", multiline: true },
+    ],
+  },
+  {
+    key: "courses",
+    label: "Cursos",
+    description: "Encabezado y llamada de catálogo.",
+    fields: [
+      { field: "eyebrow", label: "Etiqueta" },
+      { field: "title", label: "Título (usa un salto de línea para destacar la última línea)", multiline: true },
+      { field: "description", label: "Descripción", multiline: true },
+      { field: "catalog_eyebrow", label: "Etiqueta de catálogo" },
+      { field: "catalog_title", label: "Título de catálogo" },
+      { field: "catalog_description", label: "Descripción de catálogo", multiline: true },
+      { field: "catalog_button_title", label: "Texto del botón de catálogo" },
+    ],
+  },
+  {
+    key: "contact",
+    label: "Contacto",
+    description: "Texto del bloque de contacto (el formulario se mantiene intacto).",
+    fields: [
+      { field: "eyebrow", label: "Etiqueta" },
+      { field: "title", label: "Título (usa un salto de línea para destacar la última línea)", multiline: true },
+      { field: "description", label: "Descripción", multiline: true },
+      { field: "aside_title", label: "Texto del lateral", multiline: true },
+      { field: "email", label: "Correo" },
+      { field: "location", label: "Ubicación" },
+    ],
+  },
+  {
+    key: "footer",
+    label: "Footer",
+    description: "Eslogan y línea de derechos.",
+    fields: [
+      { field: "slogan", label: "Eslogan" },
+      { field: "copyright", label: "Derechos" },
+    ],
+  },
+];
+
+function pickSection<K extends HomeSectionKey>(
+  data: CmsPageContent["home_sections"],
+  key: K,
+): HomeSectionsForm[K] {
+  const defaults = EMPTY_HOME_SECTIONS[key];
+  const value = data?.[key];
+  if (!value) return { ...defaults };
+  return Object.fromEntries(
+    Object.entries(defaults).map(([field, fallback]) => [
+      field,
+      (value as Record<string, unknown>)[field] ?? fallback,
+    ]),
+  ) as HomeSectionsForm[K];
+}
+
 function toForm(data: CmsPageContent): CmsForm {
-  const selectedIds = data.selected_comment_ids?.length
-    ? data.selected_comment_ids
-    : (data.selected_comments ?? []).map((comment) => comment.id).filter(Boolean);
   return {
     first_text: data.first_text ?? "",
     title: data.title ?? "",
@@ -91,7 +204,13 @@ function toForm(data: CmsPageContent): CmsForm {
     status: data.status === "published" ? "published" : "draft",
     hero_slides: (data.hero_slides ?? []).map((slide) => ({ ...EMPTY_SLIDE, ...slide })),
     about_sections: (data.about_sections ?? []).map((section) => ({ ...section })),
-    selected_comment_ids: selectedIds.join("\n"),
+    home_sections: {
+      about: pickSection(data.home_sections, "about"),
+      testimonials: pickSection(data.home_sections, "testimonials"),
+      courses: pickSection(data.home_sections, "courses"),
+      contact: pickSection(data.home_sections, "contact"),
+      footer: pickSection(data.home_sections, "footer"),
+    },
   };
 }
 
@@ -101,18 +220,19 @@ function isValidUrl(value: string) {
     const url = new URL(value, "https://tablaspintas.local");
     return (
       (url.protocol === "http:" || url.protocol === "https:") &&
-      (value.startsWith("/") || /^https?:\/\//i.test(value))
+      ((value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value))
     );
   } catch {
     return false;
   }
 }
 
-function selectedIds(value: string) {
-  return Array.from(new Set(value.split(/[\s,]+/).map((id) => id.trim()).filter(Boolean)));
-}
-
-function validateForm(form: CmsForm, page: string, heroFile: File | null): FormErrors {
+function validateForm(
+  form: CmsForm,
+  page: string,
+  heroFile: File | null,
+  slideFiles: (File | null)[],
+): FormErrors {
   const errors: FormErrors = {};
   if (!heroFile && !isValidUrl(form.hero_image_url)) {
     errors.hero_image_url = "Usa una URL http(s) o una ruta que empiece con /.";
@@ -125,7 +245,12 @@ function validateForm(form: CmsForm, page: string, heroFile: File | null): FormE
   form.hero_slides.forEach((slide, index) => {
     const image = slide.image_url?.trim() ?? "";
     const video = slide.video_url?.trim() ?? "";
-    if ((!image && !video) || (image && !isValidUrl(image)) || (video && !isValidUrl(video))) {
+    const hasFile = Boolean(slideFiles[index]);
+    if (
+      (!image && !video && !hasFile) ||
+      (image && !isValidUrl(image)) ||
+      (video && !isValidUrl(video))
+    ) {
       errors[`hero_slides.${index}.media`] =
         "Agrega una imagen o video con URL http(s) válida, o una ruta que empiece con /.";
     }
@@ -157,13 +282,6 @@ function validateForm(form: CmsForm, page: string, heroFile: File | null): FormE
         "Usa una URL http(s) o una ruta que empiece con /.";
     }
   });
-
-  const invalidId = selectedIds(form.selected_comment_ids).find(
-    (id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
-  );
-  if (invalidId) {
-    errors.selected_comment_ids = `“${invalidId}” no es un UUID válido. Revisa el identificador.`;
-  }
   return errors;
 }
 
@@ -181,6 +299,8 @@ export function CmsPanel() {
   const [form, setForm] = useState<CmsForm>(EMPTY_FORM);
   const [selectedComments, setSelectedComments] = useState<CmsSelectedComment[]>([]);
   const [heroFile, setHeroFile] = useState<File | null>(null);
+  const [slideFiles, setSlideFiles] = useState<(File | null)[]>([]);
+  const [aboutFiles, setAboutFiles] = useState<(File | null)[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -193,12 +313,16 @@ export function CmsPanel() {
     setErrors({});
     setForm(EMPTY_FORM);
     setSelectedComments([]);
+    setSlideFiles([]);
+    setAboutFiles([]);
     api
       .contentForEdit(page)
       .then((data) => {
         if (cancelled) return;
         setForm(toForm(data));
         setSelectedComments(data.selected_comments ?? []);
+        setSlideFiles((data.hero_slides ?? []).map(() => null));
+        setAboutFiles((data.about_sections ?? []).map(() => null));
       })
       .catch((error) => {
         if (cancelled) return;
@@ -264,6 +388,32 @@ export function CmsPanel() {
     });
   }
 
+  function updateHomeSection(section: HomeSectionKey, field: string, value: string) {
+    setForm((current) => ({
+      ...current,
+      home_sections: {
+        ...current.home_sections,
+        [section]: { ...current.home_sections[section], [field]: value },
+      } as HomeSectionsForm,
+    }));
+  }
+
+  function setSlideFile(index: number, file: File | null) {
+    setSlideFiles((current) => {
+      const next = [...current];
+      next[index] = file;
+      return next;
+    });
+  }
+
+  function setAboutFile(index: number, file: File | null) {
+    setAboutFiles((current) => {
+      const next = [...current];
+      next[index] = file;
+      return next;
+    });
+  }
+
   function moveItem<T>(items: T[], index: number, direction: -1 | 1) {
     const destination = index + direction;
     if (destination < 0 || destination >= items.length) return items;
@@ -275,7 +425,7 @@ export function CmsPanel() {
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    const nextErrors = validateForm(form, page, heroFile);
+    const nextErrors = validateForm(form, page, heroFile, slideFiles);
     setErrors(nextErrors);
     const firstError = Object.keys(nextErrors)[0];
     if (firstError) {
@@ -287,49 +437,73 @@ export function CmsPanel() {
 
     setSaving(true);
     try {
-      const base: CmsContentPayload = {
+      const heroSlideFiles: File[] = [];
+      const hero_slides = form.hero_slides.map((slide, index) => {
+        const file = slideFiles[index] ?? null;
+        const image_upload_index = file ? heroSlideFiles.length : undefined;
+        if (file) heroSlideFiles.push(file);
+        return {
+          title: slide.title?.trim() ?? "",
+          hero_subtitle: slide.hero_subtitle?.trim() ?? "",
+          text: slide.text?.trim() ?? "",
+          has_buttons: slide.has_buttons,
+          button1_link: slide.button1_link?.trim() ?? "",
+          button1_title: slide.button1_title?.trim() ?? "",
+          button2_link: slide.button2_link?.trim() ?? "",
+          button2_title: slide.button2_title?.trim() ?? "",
+          image_url: slide.image_url?.trim() ?? "",
+          video_url: slide.video_url?.trim() ?? "",
+          image_upload_index,
+        };
+      });
+
+      const aboutSectionFiles: File[] = [];
+      const about_sections = form.about_sections.map((section, index) => {
+        const file = aboutFiles[index] ?? null;
+        const image_upload_index = file ? aboutSectionFiles.length : undefined;
+        if (file) aboutSectionFiles.push(file);
+        return {
+          title: section.title.trim(),
+          subtitle: section.subtitle.trim(),
+          image_url: section.image_url?.trim() ?? "",
+          image_upload_index,
+        };
+      });
+
+      const isHome = page === "home";
+      const payload: CmsContentPayload = {
         first_text: form.first_text.trim(),
         title: form.title.trim(),
         subtitle: form.subtitle.trim(),
         hero_image_url: heroFile ? undefined : form.hero_image_url.trim(),
-        concept_variant: page === "home" ? form.concept_variant : undefined,
-        marquee_labels: page === "home"
+        concept_variant: form.concept_variant,
+        marquee_labels: isHome
           ? form.marquee_labels.split("\n").map((label) => label.trim()).filter(Boolean)
           : undefined,
-        cta_title: page === "home" ? form.cta_title.trim() : undefined,
-        cta_link: page === "home" ? form.cta_link.trim() : undefined,
-        is_visible: page === "home" ? form.is_visible : undefined,
+        cta_title: isHome ? form.cta_title.trim() : undefined,
+        cta_link: isHome ? form.cta_link.trim() : undefined,
+        is_visible: isHome ? form.is_visible : undefined,
         status: form.status,
+        home_sections: isHome ? form.home_sections : undefined,
+        randomize_testimonials: isHome ? true : undefined,
+        ...(isHome ? { hero_slides, about_sections } : {}),
       };
-      const payload: CmsContentPayload =
-        page === "home"
-          ? {
-              ...base,
-              hero_slides: form.hero_slides.map((slide) => ({
-                title: slide.title?.trim() ?? "",
-                hero_subtitle: slide.hero_subtitle?.trim() ?? "",
-                text: slide.text?.trim() ?? "",
-                has_buttons: slide.has_buttons,
-                button1_link: slide.button1_link?.trim() ?? "",
-                button1_title: slide.button1_title?.trim() ?? "",
-                button2_link: slide.button2_link?.trim() ?? "",
-                button2_title: slide.button2_title?.trim() ?? "",
-                image_url: slide.image_url?.trim() ?? "",
-                video_url: slide.video_url?.trim() ?? "",
-              })),
-              about_sections: form.about_sections.map((section) => ({
-                title: section.title.trim(),
-                subtitle: section.subtitle.trim(),
-                image_url: section.image_url?.trim() ?? "",
-              })),
-              selected_comment_ids: selectedIds(form.selected_comment_ids),
-            }
-          : base;
-      const result = await api.updateContent(page, payload, heroFile ?? undefined);
+
+      const files: UploadFiles = {
+        hero_image: heroFile ?? undefined,
+        hero_slide_images: heroSlideFiles.length ? heroSlideFiles : undefined,
+        about_section_images: aboutSectionFiles.length ? aboutSectionFiles : undefined,
+      };
+
+      const result = await api.updateContent(page, payload, files);
       setHeroFile(null);
+      setSlideFiles([]);
+      setAboutFiles([]);
       if (Object.keys(result).length) {
         setForm(toForm(result));
         setSelectedComments(result.selected_comments ?? []);
+        setSlideFiles((result.hero_slides ?? []).map(() => null));
+        setAboutFiles((result.about_sections ?? []).map(() => null));
       }
       void notifySuccess("Contenido guardado.");
     } catch (err) {
@@ -355,7 +529,7 @@ export function CmsPanel() {
         <CardHeader>
           <CardTitle>Contenido de página</CardTitle>
           <CardDescription>
-            Edita textos, hero, secciones editoriales y prueba social de la landing.
+            Edita textos, hero, secciones editoriales y prueba social de Home y Cursos.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -369,7 +543,6 @@ export function CmsPanel() {
                 <SelectContent>
                   <SelectItem value="home">Home</SelectItem>
                   <SelectItem value="courses">Cursos</SelectItem>
-                  <SelectItem value="contact">Contacto</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -431,6 +604,39 @@ export function CmsPanel() {
               </div>
             </fieldset>
 
+            {page === "courses" && (
+              <section aria-labelledby="cms-courses-hero-title" className="grid gap-4">
+                <div>
+                  <h2 id="cms-courses-hero-title" className="font-display text-2xl text-foreground">
+                    Hero del catálogo
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    La variante visual se aplica cuando hay una imagen de hero publicada.
+                  </p>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="cms-courses-concept-variant">Diseño de concepto</Label>
+                    <Select
+                      value={form.concept_variant}
+                      onValueChange={(value: CmsConceptVariant) =>
+                        setForm((current) => ({ ...current, concept_variant: value }))
+                      }
+                    >
+                      <SelectTrigger id="cms-courses-concept-variant">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="default">Clásico</SelectItem>
+                        <SelectItem value="editorial">Editorial gastronómico</SelectItem>
+                        <SelectItem value="grid">Cuadrícula visual</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </section>
+            )}
+
             {page === "home" && (
               <>
                 <section aria-labelledby="cms-landing-settings-title" className="grid gap-4">
@@ -491,8 +697,8 @@ export function CmsPanel() {
                         Hero de la landing
                       </h2>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Cada slide necesita una imagen o un video. El orden de esta lista es el orden
-                        público.
+                        Cada slide necesita una imagen (subida o URL) o un video. El orden de esta
+                        lista es el orden público.
                       </p>
                     </div>
                     <Button
@@ -500,12 +706,13 @@ export function CmsPanel() {
                       variant="outline"
                       className="min-h-11"
                       disabled={busy}
-                      onClick={() =>
+                      onClick={() => {
                         setForm((current) => ({
                           ...current,
                           hero_slides: [...current.hero_slides, { ...EMPTY_SLIDE }],
-                        }))
-                      }
+                        }));
+                        setSlideFiles((current) => [...current, null]);
+                      }}
                     >
                       <Plus aria-hidden /> Agregar slide
                     </Button>
@@ -534,12 +741,13 @@ export function CmsPanel() {
                             className="min-h-11 min-w-11"
                             aria-label={`Subir slide ${index + 1}`}
                             disabled={index === 0 || busy}
-                            onClick={() =>
+                            onClick={() => {
                               setForm((current) => ({
                                 ...current,
                                 hero_slides: moveItem(current.hero_slides, index, -1),
-                              }))
-                            }
+                              }));
+                              setSlideFiles((current) => moveItem(current, index, -1));
+                            }}
                           >
                             <ChevronUp aria-hidden />
                           </Button>
@@ -550,12 +758,13 @@ export function CmsPanel() {
                             className="min-h-11 min-w-11"
                             aria-label={`Bajar slide ${index + 1}`}
                             disabled={index === form.hero_slides.length - 1 || busy}
-                            onClick={() =>
+                            onClick={() => {
                               setForm((current) => ({
                                 ...current,
                                 hero_slides: moveItem(current.hero_slides, index, 1),
-                              }))
-                            }
+                              }));
+                              setSlideFiles((current) => moveItem(current, index, 1));
+                            }}
                           >
                             <ChevronDown aria-hidden />
                           </Button>
@@ -572,6 +781,9 @@ export function CmsPanel() {
                                   (_, slideIndex) => slideIndex !== index,
                                 ),
                               }));
+                              setSlideFiles((current) =>
+                                current.filter((_, slideIndex) => slideIndex !== index),
+                              );
                               setErrors({});
                             }}
                           >
@@ -609,6 +821,19 @@ export function CmsPanel() {
                             id={`cms-slide-${index}-text`}
                             value={slide.text ?? ""}
                             onChange={(event) => updateSlide(index, "text", event.target.value)}
+                          />
+                        </div>
+                        <div className="flex flex-col gap-2">
+                          <ImageUpload
+                            label="Imagen del slide"
+                            currentUrl={slide.image_url ?? ""}
+                            file={slideFiles[index] ?? null}
+                            onFileChange={(file) => setSlideFile(index, file)}
+                            onRemove={() => {
+                              setSlideFile(index, null);
+                              updateSlide(index, "image_url", "");
+                            }}
+                            disabled={busy}
                           />
                         </div>
                         <div className="grid gap-4 md:grid-cols-2">
@@ -705,15 +930,16 @@ export function CmsPanel() {
                       variant="outline"
                       className="min-h-11"
                       disabled={busy}
-                      onClick={() =>
+                      onClick={() => {
                         setForm((current) => ({
                           ...current,
                           about_sections: [
                             ...current.about_sections,
                             { title: "", subtitle: "", image_url: "" },
                           ],
-                        }))
-                      }
+                        }));
+                        setAboutFiles((current) => [...current, null]);
+                      }}
                     >
                       <Plus aria-hidden /> Agregar sección
                     </Button>
@@ -735,12 +961,13 @@ export function CmsPanel() {
                             className="min-h-11 min-w-11"
                             aria-label={`Subir sección ${index + 1}`}
                             disabled={index === 0 || busy}
-                            onClick={() =>
+                            onClick={() => {
                               setForm((current) => ({
                                 ...current,
                                 about_sections: moveItem(current.about_sections, index, -1),
-                              }))
-                            }
+                              }));
+                              setAboutFiles((current) => moveItem(current, index, -1));
+                            }}
                           >
                             <ChevronUp aria-hidden />
                           </Button>
@@ -751,12 +978,13 @@ export function CmsPanel() {
                             className="min-h-11 min-w-11"
                             aria-label={`Bajar sección ${index + 1}`}
                             disabled={index === form.about_sections.length - 1 || busy}
-                            onClick={() =>
+                            onClick={() => {
                               setForm((current) => ({
                                 ...current,
                                 about_sections: moveItem(current.about_sections, index, 1),
-                              }))
-                            }
+                              }));
+                              setAboutFiles((current) => moveItem(current, index, 1));
+                            }}
                           >
                             <ChevronDown aria-hidden />
                           </Button>
@@ -773,6 +1001,9 @@ export function CmsPanel() {
                                   (_, sectionIndex) => sectionIndex !== index,
                                 ),
                               }));
+                              setAboutFiles((current) =>
+                                current.filter((_, sectionIndex) => sectionIndex !== index),
+                              );
                               setErrors({});
                             }}
                           >
@@ -816,6 +1047,19 @@ export function CmsPanel() {
                           />
                         </div>
                         <div className="flex flex-col gap-2">
+                          <ImageUpload
+                            label="Imagen de la sección"
+                            currentUrl={section.image_url ?? ""}
+                            file={aboutFiles[index] ?? null}
+                            onFileChange={(file) => setAboutFile(index, file)}
+                            onRemove={() => {
+                              setAboutFile(index, null);
+                              updateAbout(index, "image_url", "");
+                            }}
+                            disabled={busy}
+                          />
+                        </div>
+                        <div className="flex flex-col gap-2">
                           <Label htmlFor={`cms-about-${index}-image`}>URL de imagen (opcional)</Label>
                           <Input
                             id={`cms-about-${index}-image`}
@@ -840,48 +1084,66 @@ export function CmsPanel() {
                   })}
                 </section>
 
+                {HOME_SECTION_FIELDS.map(({ key, label, description, fields: sectionFields }) => (
+                  <section
+                    key={key}
+                    aria-labelledby={`cms-home-${key}-title`}
+                    className="grid gap-4 rounded-lg border border-border bg-background/40 p-4"
+                  >
+                    <div>
+                      <h2 id={`cms-home-${key}-title`} className="font-display text-2xl text-foreground">
+                        {label}
+                      </h2>
+                      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {sectionFields.map(({ field, label: fieldLabel, multiline }) => {
+                        const value =
+                          (form.home_sections[key] as Record<string, string>)[field] ?? "";
+                        const fieldId = `cms-${key}-${field}`;
+                        return (
+                          <div
+                            key={field}
+                            className={`flex flex-col gap-2 ${multiline ? "md:col-span-2" : ""}`}
+                          >
+                            <Label htmlFor={fieldId}>{fieldLabel}</Label>
+                            {multiline ? (
+                              <Textarea
+                                id={fieldId}
+                                rows={2}
+                                value={value}
+                                onChange={(event) =>
+                                  updateHomeSection(key, field, event.target.value)
+                                }
+                              />
+                            ) : (
+                              <Input
+                                id={fieldId}
+                                value={value}
+                                onChange={(event) =>
+                                  updateHomeSection(key, field, event.target.value)
+                                }
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+
                 <section aria-labelledby="cms-comments-title" className="grid gap-3">
                   <div>
                     <h2 id="cms-comments-title" className="font-display text-2xl text-foreground">
                       Testimonios seleccionados
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Escribe un UUID de comentario por línea o sepáralos con comas. El orden se
-                      conserva.
+                      Al guardar Home, el backend vuelve a elegir y persistir hasta 3 comentarios
+                      aleatorios con valoración 4 o 5 estrellas. La selección se mantiene hasta el
+                      siguiente guardado.
                     </p>
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="cms-selected-comments">IDs de comentarios</Label>
-                    <Textarea
-                      id="cms-selected-comments"
-                      data-field-key="selected_comment_ids"
-                      disabled={busy}
-                      value={form.selected_comment_ids}
-                      onChange={(event) => {
-                        setForm((current) => ({
-                          ...current,
-                          selected_comment_ids: event.target.value,
-                        }));
-                        setErrors((current) => {
-                          if (!current.selected_comment_ids) return current;
-                          const next = { ...current };
-                          delete next.selected_comment_ids;
-                          return next;
-                        });
-                      }}
-                      aria-invalid={Boolean(errors.selected_comment_ids)}
-                      aria-describedby={
-                        errors.selected_comment_ids ? "cms-selected-comments-error" : undefined
-                      }
-                      placeholder="00000000-0000-0000-0000-000000000000"
-                      className="font-mono text-xs"
-                    />
-                    <FieldError
-                      id="cms-selected-comments-error"
-                      message={errors.selected_comment_ids}
-                    />
-                  </div>
-                  {selectedComments.length > 0 && (
+                  {selectedComments.length > 0 ? (
                     <details className="rounded-md border border-border bg-background/40 p-3">
                       <summary className="cursor-pointer text-sm font-semibold">
                         Ver selección cargada ({selectedComments.length})
@@ -891,6 +1153,7 @@ export function CmsPanel() {
                           <li key={comment.id} className="rounded bg-card p-2">
                             <strong>{comment.user_name}</strong>
                             {comment.course_title ? ` · ${comment.course_title}` : ""}
+                            {comment.rating ? ` · ${"★".repeat(Math.round(comment.rating))}` : ""}
                             <code className="mt-1 block break-all text-xs text-muted-foreground">
                               {comment.id}
                             </code>
@@ -898,6 +1161,11 @@ export function CmsPanel() {
                         ))}
                       </ul>
                     </details>
+                  ) : (
+                    <p className="rounded-md border border-dashed border-input p-4 text-sm text-muted-foreground">
+                      Sin comentarios que cumplan el criterio (rating ≥ 4). El bloque público
+                      mantendrá los testimonios por defecto.
+                    </p>
                   )}
                 </section>
               </>

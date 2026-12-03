@@ -162,6 +162,8 @@ export type CmsHeroSlide = {
   image_url?: string;
   video_url?: string;
   sort_order?: number;
+  /** Zero-based index into the `hero_slide_images` multipart file array. */
+  image_upload_index?: number;
 };
 
 export type CmsAboutSection = {
@@ -170,6 +172,8 @@ export type CmsAboutSection = {
   subtitle: string;
   image_url?: string;
   sort_order?: number;
+  /** Zero-based index into the `about_section_images` multipart file array. */
+  image_upload_index?: number;
 };
 
 export type CmsSelectedComment = {
@@ -193,6 +197,38 @@ export type SiteSettings = {
 
 export type CmsConceptVariant = "default" | "grid" | "editorial";
 
+export type HomeSectionCopy = {
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+};
+
+export type HomeCoursesSection = HomeSectionCopy & {
+  catalog_eyebrow?: string;
+  catalog_title?: string;
+  catalog_description?: string;
+  catalog_button_title?: string;
+};
+
+export type HomeContactSection = HomeSectionCopy & {
+  aside_title?: string;
+  email?: string;
+  location?: string;
+};
+
+export type HomeFooterSection = {
+  slogan?: string;
+  copyright?: string;
+};
+
+export type HomeSections = {
+  about?: HomeSectionCopy;
+  testimonials?: HomeSectionCopy;
+  courses?: HomeCoursesSection;
+  contact?: HomeContactSection;
+  footer?: HomeFooterSection;
+};
+
 export type CmsPageContent = {
   page_key?: string;
   first_text?: string;
@@ -210,6 +246,7 @@ export type CmsPageContent = {
   about_sections?: CmsAboutSection[];
   selected_comments?: CmsSelectedComment[];
   selected_comment_ids?: string[];
+  home_sections?: HomeSections;
 };
 
 export type CmsContentPayload = Pick<
@@ -228,11 +265,16 @@ export type CmsContentPayload = Pick<
   hero_slides?: Omit<CmsHeroSlide, "id" | "sort_order">[];
   about_sections?: Omit<CmsAboutSection, "id" | "sort_order">[];
   selected_comment_ids?: string[];
+  home_sections?: HomeSections;
+  /** Backend re-rolls up to 3 random comments (rating >= 4) on Home save. */
+  randomize_testimonials?: boolean;
 };
 
 export type Enrollment = Course & {
   course_id?: string;
   status: "pending" | "active" | "completed" | "expired";
+  payment_status?: "pending" | "completed" | "failed" | "canceled" | "refunded";
+  access_override?: "granted" | "revoked" | null;
   enrolled_at: string;
   access_until: string;
   attended_live_session: boolean;
@@ -247,6 +289,9 @@ export type AdminEnrollment = {
   course_id?: string | null;
   course_title?: string | null;
   payment_status?: string | null;
+  access_status?: "pending" | "active" | "completed" | "expired" | "revoked" | "inactive" | null;
+  access_override?: "granted" | "revoked" | null;
+  access_until?: string | null;
   status?: string | null;
   amount_paid?: number | null;
   amount?: number | null;
@@ -303,6 +348,17 @@ export type AdminEnrollmentsQuery = {
   course_id?: string;
   start_date?: string;
   end_date?: string;
+};
+
+export type AdminEnrollmentAccessAction = "grant" | "revoke" | "restore";
+
+export type AdminEnrollmentAccessResponse = {
+  id: string;
+  payment_status: string;
+  access_status: "pending" | "active" | "completed" | "expired" | "revoked" | "inactive";
+  access_override: "granted" | "revoked" | null;
+  access_until: string;
+  message: string;
 };
 
 export type Certificate = {
@@ -622,6 +678,14 @@ export const api = {
           ).toString();
     return apiFetch<AdminEnrollmentsResponse>(`/admin/enrollments${search ? `?${search}` : ""}`);
   },
+  updateEnrollmentAccess: (
+    id: string,
+    body: { action: AdminEnrollmentAccessAction; reason: string },
+  ) =>
+    apiFetch<AdminEnrollmentAccessResponse>(`/admin/enrollments/${id}/access`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   adminContact: (query = "") =>
     apiFetch<AdminContactResponse>(`/admin/contact${query ? `?${query}` : ""}`),
   updateContact: (id: string, status: ContactSubmissionStatus) =>
@@ -644,10 +708,14 @@ export const api = {
   updateFaq: (id: string, body: Partial<Omit<Faq, "id">>) =>
     apiFetch<Faq>(`/admin/faqs/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deleteFaq: (id: string) => apiFetch<void>(`/admin/faqs/${id}`, { method: "DELETE" }),
-  updateContent: async (page: string, body: CmsContentPayload, heroImage?: File) => {
+  updateContent: async (
+    page: string,
+    body: CmsContentPayload,
+    files: UploadFiles = {},
+  ) => {
     const result = await apiFetch<CmsPageContent>(`/admin/content/${page}`, {
       method: "PUT",
-      body: requestBody(body, { hero_image: heroImage }),
+      body: requestBody(body, files),
     });
     if (page === "home") invalidateHomeLandingCache();
     return result;

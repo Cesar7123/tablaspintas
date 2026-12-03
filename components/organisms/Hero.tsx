@@ -15,7 +15,11 @@ function HeroTitle({ title }: { title: string }) {
   return (
     <h1>
       {(lines.length ? lines : ["Tablas", "Pintas"]).map((line, index, all) =>
-        index === all.length - 1 && all.length > 1 ? <em key={line}>{line}</em> : <span key={line}>{line}</span>,
+        index === all.length - 1 && all.length > 1 ? (
+          <em key={line}>{line}</em>
+        ) : (
+          <span key={line}>{line}</span>
+        ),
       )}
     </h1>
   );
@@ -35,8 +39,6 @@ export function Hero({ content }: { content?: CmsPageContent }) {
           has_buttons: true,
           button1_link: content?.cta_link || "/cursos",
           button1_title: content?.cta_title || "Ver cursos",
-          button2_link: "/catalogo",
-          button2_title: "Explorar catálogo",
           image_url: content?.hero_image_url || images.hero,
         },
       ];
@@ -75,30 +77,46 @@ export function Hero({ content }: { content?: CmsPageContent }) {
 
   if (content?.is_visible === false) return null;
 
+  const isGrid = variant === "grid";
+  const isEditorial = variant === "editorial";
+  const backgroundImage = `url("${image.replaceAll('"', "%22")}")`;
+
   return (
     <section
       id="inicio"
-      className={`hero hero-variant-${variant}`}
-      style={{ backgroundImage: `url("${image.replaceAll('"', "%22")}")` }}
+      className={`hero hero-variant-${variant}${isGrid ? " hero-grid-split" : ""}`}
+      style={isGrid ? undefined : { backgroundImage }}
       aria-roledescription={slides.length > 1 ? "carrusel" : undefined}
       aria-label={slides.length > 1 ? "Contenido destacado" : undefined}
     >
-      {video && (
-        <video
-          ref={videoRef}
-          className="hero-background-media"
-          src={video}
-          poster={image}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-hidden="true"
-        />
+      {isGrid ? (
+        <div className="hero-grid-media" style={{ backgroundImage }} aria-hidden="true" />
+      ) : (
+        <>
+          {video && (
+            <video
+              ref={videoRef}
+              className="hero-background-media"
+              src={video}
+              poster={image}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+            />
+          )}
+          <div className="hero-overlay" />
+        </>
       )}
-      <div className="hero-overlay" />
-      <span className="side-label left">EST. 2020</span>
-      <span className="side-label right">GUADALAJARA, JALISCO, MÉXICO</span>
+      {!isGrid && <span className="side-label left">EST. 2020</span>}
+      {!isGrid && <span className="side-label right">GUADALAJARA, JALISCO, MÉXICO</span>}
+      {isEditorial && (
+        <div className="hero-editorial-top">
+          <span>{content?.first_text || "Tablas Pintas presenta"}</span>
+          <span>Vol. 01 · Guadalajara, Jalisco</span>
+        </div>
+      )}
       <div
         key={activeSlide.id ?? activeIndex}
         className="hero-copy"
@@ -131,12 +149,20 @@ export function Hero({ content }: { content?: CmsPageContent }) {
           </div>
         )}
       </div>
+      {isEditorial && (
+        <div className="hero-editorial-footer">
+          <span>Arte / Sabor / Presentación</span>
+          <span>Desliza para descubrir ↓</span>
+        </div>
+      )}
       {slides.length > 1 && (
         <div className="hero-pagination" aria-label="Elegir diapositiva">
           <button
             type="button"
             className="hero-page-arrow"
-            onClick={() => setActiveIndex((current) => (current - 1 + slides.length) % slides.length)}
+            onClick={() =>
+              setActiveIndex((current) => (current - 1 + slides.length) % slides.length)
+            }
             aria-label="Diapositiva anterior"
           >
             ←

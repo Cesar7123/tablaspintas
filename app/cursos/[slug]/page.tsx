@@ -207,7 +207,7 @@ export default function CourseDetailPage() {
             </svg>
           </div>
           <div className="relative mx-auto max-w-4xl">
-            <h2 className="font-brand text-4xl leading-tight text-[#7BA45B] md:text-5xl">
+            <h2 className="font-brand text-4xl text-[#7BA45B] md:text-5xl leading-[2]">
               CONTENIDO DEL CURSO
             </h2>
             <p className="mt-3 font-display text-lg text-[#8C5A32]">

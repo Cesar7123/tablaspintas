@@ -4,6 +4,7 @@ import type {
   CmsPageContent,
   CmsSelectedComment,
   Course,
+  HomeSections,
   SiteSettings,
 } from "@/lib/api";
 
@@ -74,6 +75,7 @@ function normalizeHeroSlide(value: unknown): CmsHeroSlide | null {
     image_url: text(value.image_url),
     video_url: text(value.video_url),
     sort_order: optionalNumber(value.sort_order),
+    image_upload_index: optionalNumber(value.image_upload_index),
   };
 }
 
@@ -85,7 +87,52 @@ function normalizeAboutSection(value: unknown): CmsAboutSection | null {
     subtitle: text(value.subtitle),
     image_url: text(value.image_url),
     sort_order: optionalNumber(value.sort_order),
+    image_upload_index: optionalNumber(value.image_upload_index),
   };
+}
+
+function normalizeSectionCopy(value: unknown) {
+  if (!isRecord(value)) return undefined;
+  const eyebrow = text(value.eyebrow);
+  const title = text(value.title);
+  const description = text(value.description);
+  if (!eyebrow && !title && !description) return undefined;
+  return {
+    eyebrow: eyebrow || undefined,
+    title: title || undefined,
+    description: description || undefined,
+  };
+}
+
+function normalizeHomeSections(value: unknown): HomeSections {
+  if (!isRecord(value)) return {};
+  const courses = isRecord(value.courses)
+    ? {
+        ...normalizeSectionCopy(value.courses),
+        catalog_eyebrow: text(value.courses.catalog_eyebrow) || undefined,
+        catalog_title: text(value.courses.catalog_title) || undefined,
+        catalog_description: text(value.courses.catalog_description) || undefined,
+        catalog_button_title: text(value.courses.catalog_button_title) || undefined,
+      }
+    : undefined;
+  const contact = isRecord(value.contact)
+    ? {
+        ...normalizeSectionCopy(value.contact),
+        aside_title: text(value.contact.aside_title) || undefined,
+        email: text(value.contact.email) || undefined,
+        location: text(value.contact.location) || undefined,
+      }
+    : undefined;
+  const footer = isRecord(value.footer)
+    ? {
+        slogan: text(value.footer.slogan) || undefined,
+        copyright: text(value.footer.copyright) || undefined,
+      }
+    : undefined;
+  const about = normalizeSectionCopy(value.about);
+  const testimonials = normalizeSectionCopy(value.testimonials);
+  if (!about && !testimonials && !courses && !contact && !footer) return {};
+  return { about, testimonials, courses, contact, footer };
 }
 
 function normalizeComment(value: unknown): CmsSelectedComment | null {
@@ -143,6 +190,7 @@ function normalizeContent(value: unknown): CmsPageContent {
     selected_comment_ids: Array.isArray(source.selected_comment_ids)
       ? source.selected_comment_ids.filter((id): id is string => typeof id === "string")
       : selectedComments.map((comment) => comment.id).filter(Boolean),
+    home_sections: normalizeHomeSections(source.home_sections),
   };
 }
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { InteriorHeader } from "@/components/organisms/InteriorHeader";
+import { CatalogHero } from "@/components/organisms/CatalogHero";
 import { CourseCard } from "@/components/molecules/CourseCard";
 import { useCoursesStore } from "@/lib/course-store";
 import { toCourseCard } from "@/lib/course-card";
+import { api, type CmsPageContent } from "@/lib/api";
 import { notifyError } from "@/lib/alerts";
 
 export default function CoursesCatalogPage() {
@@ -12,7 +13,23 @@ export default function CoursesCatalogPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sort, setSort] = useState("newest");
   const [error, setError] = useState("");
+  const [content, setContent] = useState<CmsPageContent | null>(null);
   const fetchCourses = useCoursesStore((state) => state.fetchCourses);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .content("courses")
+      .then((data) => {
+        if (active) setContent(data);
+      })
+      .catch(() => {
+        // Interior text-only header remains the fallback.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -45,17 +62,7 @@ export default function CoursesCatalogPage() {
 
   return (
     <>
-      <InteriorHeader
-        eyebrow="La academia"
-        title={
-          <>
-            Aprende a crear
-            <br />
-            <em>algo memorable</em>
-          </>
-        }
-        description="Explora nuestra colección de cursos en vivo y encuentra el punto de partida perfecto para tu próximo gran montaje."
-      />
+      <CatalogHero content={content ?? undefined} />
       <main className="catalog-page">
         <div className="catalog-toolbar">
           <label className="sr-only" htmlFor="course-search">

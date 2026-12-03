@@ -3056,3 +3056,228 @@ textarea:focus-visible {
     box-shadow: none;
   }
 }
+
+/* --- CMS editorial copy: split titles ---------------------------------- */
+/* Titles delivered as "line 1\nline 2" render with the last line emphasized.
+   The em accent color is already styled per heading context. */
+.section-header h2 > span,
+.section-header h2 > em,
+.interior-hero h1 > span,
+.interior-hero h1 > em,
+.catalog-hero h1 > span,
+.catalog-hero h1 > em,
+.contact-aside p > span,
+.contact-aside p > em {
+  display: block;
+}
+
+/* --- Distinct hero concept layouts -------------------------------------- */
+
+/* grid: hard split — solid dark copy panel left, image right. */
+.hero-grid-split {
+  background: var(--dark);
+}
+.hero-grid-split .hero-grid-media {
+  position: absolute;
+  inset: 0 0 0 50%;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+}
+.hero-grid-split .hero-grid-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(270deg, transparent 0%, rgba(26, 16, 11, 0.28) 100%);
+}
+.hero-grid-split .hero-copy {
+  width: min(620px, 50vw);
+  min-height: auto;
+  margin-left: clamp(42px, 8vw, 120px);
+  padding: 70px 40px 70px 0;
+}
+.hero-grid-split .hero-copy h1 {
+  color: var(--cream);
+}
+.hero-grid-split .hero-copy h1 em {
+  color: var(--mustard);
+}
+
+/* editorial: oversized type with top + bottom metadata rails. */
+.hero-editorial-top,
+.hero-editorial-footer {
+  position: absolute;
+  left: clamp(25px, 6vw, 80px);
+  right: clamp(25px, 6vw, 80px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #f5f2edcc;
+  font:
+    13px var(--font-subtitle),
+    cursive;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.hero-editorial-top {
+  top: 120px;
+}
+.hero-editorial-footer {
+  bottom: 28px;
+}
+.hero-editorial-footer span:last-child {
+  color: var(--mustard);
+}
+
+@media (max-width: 800px) {
+  .hero-grid-split .hero-grid-media {
+    inset: 0;
+    opacity: 0.42;
+  }
+  .hero-grid-split .hero-grid-media::after {
+    background: linear-gradient(180deg, rgba(26, 16, 11, 0.35), rgba(26, 16, 11, 0.82));
+  }
+  .hero-grid-split .hero-copy {
+    width: calc(100% - 48px);
+    margin-left: 24px;
+    padding: 150px 0 90px;
+  }
+  .hero-editorial-top {
+    top: 100px;
+  }
+  .hero-editorial-top > span:last-child {
+    display: none;
+  }
+  .hero-editorial-footer {
+    left: 24px;
+    right: 24px;
+  }
+  .hero-editorial-footer span:first-child {
+    display: none;
+  }
+}
+
+/* --- Pillars grid concept variant --------------------------------------- */
+.pillars-grid {
+  max-width: 1120px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+.pillar-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid #dfd7ce;
+  border-radius: 18px;
+  background: var(--cream);
+}
+.pillar-card .image-frame {
+  height: 200px;
+}
+.pillar-card-copy {
+  display: flex;
+  flex-direction: column;
+}
+.pillar-card h3 {
+  margin: 10px 0 10px;
+  color: var(--leaf);
+  font:
+    400 clamp(1.5rem, 2.4vw, 2rem)/1.05 var(--font-display),
+    cursive;
+}
+.pillar-card p {
+  margin: 0;
+  color: var(--muted);
+}
+@media (max-width: 800px) {
+  .pillars-grid {
+    grid-template-columns: 1fr;
+  }
+  .pillar-card .image-frame {
+    height: 240px;
+  }
+}
+
+/* --- Courses catalog hero with concept variants ------------------------- */
+.catalog-hero {
+  position: relative;
+  min-height: 440px;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  background-size: cover;
+  background-position: center;
+  color: var(--cream);
+}
+.catalog-hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #1a100bd9 0%, #1a100b8c 50%, #1a100b40 100%);
+}
+.catalog-hero-copy {
+  width: min(720px, 88vw);
+  margin-left: clamp(28px, 9vw, 140px);
+  padding: 80px 0;
+}
+.catalog-hero-copy h1 {
+  margin: 0;
+  color: var(--cream);
+  font:
+    400 clamp(2.6rem, 6vw, 5rem)/0.92 var(--font-display),
+    cursive;
+  letter-spacing: -2px;
+}
+.catalog-hero-copy h1 em {
+  color: var(--mustard);
+}
+.catalog-hero-copy > p:last-child {
+  max-width: 520px;
+  margin: 20px 0 0;
+  color: #f5f2edd9;
+  font-size: 18px;
+}
+
+/* grid: image pushed to the right half, copy on a solid dark panel. */
+.catalog-hero-grid {
+  background-color: var(--dark);
+  background-position: 78% center;
+}
+.catalog-hero-grid .catalog-hero-overlay {
+  background: linear-gradient(90deg, #1a100bf5 0%, #1a100bd9 42%, #1a100b38 72%);
+}
+
+/* editorial: oversized type, harder left gradient, accent underline. */
+.catalog-hero-editorial .catalog-hero-overlay {
+  background: linear-gradient(90deg, #34221be6 0%, #34221b8c 52%, #34221b2e 100%);
+}
+.catalog-hero-editorial .catalog-hero-copy h1 {
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  letter-spacing: -3px;
+}
+.catalog-hero-editorial .catalog-hero-copy h1 em {
+  color: var(--orange);
+}
+
+@media (max-width: 800px) {
+  .catalog-hero {
+    min-height: 400px;
+  }
+  .catalog-hero-copy {
+    margin-left: 24px;
+    padding: 90px 0;
+  }
+}
+
+dialog.enrollment-access-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.enrollment-access-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(26 16 11 / 68%);
+}
