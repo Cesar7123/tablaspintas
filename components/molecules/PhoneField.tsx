@@ -41,7 +41,10 @@ export function PhoneField({
         >
           <SelectTrigger id={countryId} aria-label="Código de país">
             {selected && (
-              <span className="flex items-center gap-2">
+              <span
+                className="flex items-center gap-2"
+                style={{ display: "flex", flexDirection: "row" }}
+              >
                 <CountryFlag
                   code={selected.alpha2}
                   alt={selected.name}
