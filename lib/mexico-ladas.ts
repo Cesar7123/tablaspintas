@@ -9,6 +9,9 @@
 
 export const COUNTRY_CODE = "+52";
 
+/** ISO 3166-1 alpha-2 del país de los estados (usado para la bandera). */
+export const COUNTRY_ALPHA2 = "MX";
+
 export type MexicoRegion = {
   /** Clave usada como valor del <select> de región. */
   code: string;

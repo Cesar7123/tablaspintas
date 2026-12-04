@@ -31,7 +31,7 @@ export function CourseCard({ course, index }: { course: CourseCardData; index: n
           <p>{course.description}</p>
           <div className="card-meta">
             <span>{course.time}</span>
-            <span>En vivo</span>
+            <span>Curso en vivo</span>
           </div>
           <div className="card-bottom">
             <strong>{course.price}</strong>

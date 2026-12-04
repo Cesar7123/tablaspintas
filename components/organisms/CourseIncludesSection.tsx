@@ -32,7 +32,7 @@ export function CourseIncludesSection() {
   return (
     <section className="bg-[#F4EADC] p-5 md:p-12">
       <div className="mx-auto max-w-6xl">
-        <h2 className="text-left font-brand text-4xl leading-tight text-[#7BA45B] md:text-5xl">
+        <h2 className="text-left font-brand text-4xl text-[#7BA45B] md:text-5xl leading-[2]">
           QUÉ INCLUYE
         </h2>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">

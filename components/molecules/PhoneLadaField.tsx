@@ -1,7 +1,8 @@
 "use client";
 
 import { ErrorMessage, useField, useFormikContext } from "formik";
-import { MEXICO_REGIONS, regionByCode } from "@/lib/mexico-ladas";
+import { COUNTRY_ALPHA2, MEXICO_REGIONS, regionByCode } from "@/lib/mexico-ladas";
+import { CountryFlag } from "../atoms/CountryFlag";
 
 type PhoneLadaFieldProps = {
   /** Nombre del campo Formik para la región (estado). */
@@ -57,22 +58,31 @@ export function PhoneLadaField({
   return (
     <div className="phone-lada">
       <label htmlFor={regionId}>{regionLabel}</label>
-      <select
-        id={regionId}
-        name={regionName}
-        value={regionField.value ?? ""}
-        onChange={handleRegionChange}
-        onBlur={regionField.onBlur}
-        aria-invalid={Boolean(regionMeta.error)}
-        aria-describedby={regionMeta.error ? regionErrorId : undefined}
-      >
-        <option value="">Selecciona tu estado</option>
-        {MEXICO_REGIONS.map((entry) => (
-          <option key={entry.code} value={entry.code}>
-            {entry.name}
-          </option>
-        ))}
-      </select>
+      <div className="flex items-center gap-3">
+        {region && (
+          <CountryFlag
+            code={COUNTRY_ALPHA2}
+            className="h-4 w-6 shrink-0 rounded-[2px] shadow-sm"
+          />
+        )}
+        <select
+          id={regionId}
+          name={regionName}
+          className="min-w-0 flex-1"
+          value={regionField.value ?? ""}
+          onChange={handleRegionChange}
+          onBlur={regionField.onBlur}
+          aria-invalid={Boolean(regionMeta.error)}
+          aria-describedby={regionMeta.error ? regionErrorId : undefined}
+        >
+          <option value="">Selecciona tu estado</option>
+          {MEXICO_REGIONS.map((entry) => (
+            <option key={entry.code} value={entry.code}>
+              {entry.name}
+            </option>
+          ))}
+        </select>
+      </div>
       <ErrorMessage
         name={regionName}
         component="span"

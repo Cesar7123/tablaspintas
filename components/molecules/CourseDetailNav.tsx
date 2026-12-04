@@ -4,8 +4,7 @@ import Link from "next/link";
 
 export function CourseDetailNav() {
   return (
-    <>
-      <header className="flex h-[72px] items-center justify-between bg-[#F4EADC] px-5 md:px-12">
+    <header className="flex h-[72px] items-center justify-between bg-[#F4EADC] px-5 md:px-12">
         <Link href="/" className="font-brand text-[22px] text-[#E57A3A]">
           <Brand />
         </Link>
@@ -27,6 +26,5 @@ export function CourseDetailNav() {
           </Link>
         </div>
       </header>
-    </>
   );
 }

@@ -97,7 +97,7 @@ export function FaqSection() {
       <div className="relative mx-auto max-w-4xl">
         <h2
           id="faq-title"
-          className="text-left font-brand text-4xl leading-tight text-[#E57A3A] md:text-5xl"
+          className="text-left font-brand text-4xl text-[#E57A3A] md:text-5xl leading-[2]"
         >
           PREGUNTAS FRECUENTES
         </h2>
