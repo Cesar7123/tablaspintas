@@ -1475,23 +1475,6 @@ select:focus-visible {
   border-color: var(--orange);
   box-shadow: 0 2px 0 var(--orange);
 }
-.phone-lada {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.phone-lada-row {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 12px;
-  align-items: end;
-}
-.phone-lada-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
 .auth-panel .button {
   margin-top: 20px;
 }
