@@ -263,28 +263,6 @@ function CheckoutContent() {
                         {provider === "stripe" && <Check size={13} />}
                       </span>
                     </label>
-
-                    <label
-                      className={`checkout-v2-method${provider === "paypal" ? " selected" : ""}`}
-                    >
-                      <input
-                        type="radio"
-                        name="payment-provider"
-                        value="paypal"
-                        checked={provider === "paypal"}
-                        onChange={() => setProvider("paypal")}
-                      />
-                      <span className="checkout-v2-method-mark paypal-mark" aria-hidden="true">
-                        P
-                      </span>
-                      <span className="checkout-v2-method-copy">
-                        <strong>PayPal</strong>
-                        <small>Paga con tu cuenta PayPal</small>
-                      </span>
-                      <span className="checkout-v2-radio" aria-hidden="true">
-                        {provider === "paypal" && <Check size={13} />}
-                      </span>
-                    </label>
                   </fieldset>
 
                   <button

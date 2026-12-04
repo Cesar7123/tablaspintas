@@ -3,7 +3,6 @@
 import { KeyboardEvent, MouseEvent, useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { renderPdfPage, PdfSource } from "@/lib/pdf-render";
@@ -19,8 +18,9 @@ const TARGETS: { key: Target; label: string; marker: string; color: string }[] =
   { key: "date", label: "Fecha del diploma", marker: "FECHA", color: "bg-[#7BA45B] text-white" },
 ];
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
-const round = (value: number) => Math.round(value * 10000) / 10000;
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+const round1 = (value: number) => Math.round(value * 10) / 10;
 
 function CertificateCanvas({
   source,
@@ -64,8 +64,8 @@ function CertificateCanvas({
     const rect = surfaceRef.current?.getBoundingClientRect();
     if (!rect) return;
     onPlace(activeTarget, {
-      x: round(clamp((event.clientX - rect.left) / rect.width)),
-      y: round(clamp((event.clientY - rect.top) / rect.height)),
+      x: round1(clamp((event.clientX - rect.left) / rect.width, 0, 1) * 100) / 100,
+      y: round1(clamp((event.clientY - rect.top) / rect.height, 0, 1) * 100) / 100,
     });
   };
 
@@ -171,7 +171,7 @@ export function CertificateLocatorModal({
       setDraft((current) => ({ ...current, [activeTarget]: null }));
       return;
     }
-    const value = round(clamp((Number(rawValue) || 0) / 100));
+    const value = round1(clamp(Number(rawValue) || 0, 0, 100)) / 100;
     const point = draft[activeTarget] ?? { x: 0.5, y: 0.5 };
     setDraft((current) => ({ ...current, [activeTarget]: { ...point, [axis]: value } }));
   };
@@ -261,29 +261,39 @@ export function CertificateLocatorModal({
               <div className="mt-4 flex flex-col gap-3">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="modal-placement-x">Horizontal (%)</Label>
-                  <Input
-                    id="modal-placement-x"
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={0.1}
-                    value={activePoint ? round(activePoint.x * 100) : ""}
-                    placeholder="Sin ubicar"
-                    onChange={(event) => setCoordinate("x", event.target.value)}
-                  />
+                  <div className="flex items-center gap-3">
+                    <input
+                      id="modal-placement-x"
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={0.1}
+                      value={activePoint ? round1(activePoint.x * 100) : 50}
+                      onChange={(event) => setCoordinate("x", event.target.value)}
+                      className="h-2 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[hsl(var(--brand))]"
+                    />
+                    <span className="w-14 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+                      {activePoint ? `${round1(activePoint.x * 100).toFixed(1)}%` : "—"}
+                    </span>
+                  </div>
                 </div>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="modal-placement-y">Vertical (%)</Label>
-                  <Input
-                    id="modal-placement-y"
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={0.1}
-                    value={activePoint ? round(activePoint.y * 100) : ""}
-                    placeholder="Sin ubicar"
-                    onChange={(event) => setCoordinate("y", event.target.value)}
-                  />
+                  <div className="flex items-center gap-3">
+                    <input
+                      id="modal-placement-y"
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={0.1}
+                      value={activePoint ? round1(activePoint.y * 100) : 50}
+                      onChange={(event) => setCoordinate("y", event.target.value)}
+                      className="h-2 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[hsl(var(--brand))]"
+                    />
+                    <span className="w-14 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+                      {activePoint ? `${round1(activePoint.y * 100).toFixed(1)}%` : "—"}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

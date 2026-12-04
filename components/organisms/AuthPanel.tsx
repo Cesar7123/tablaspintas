@@ -7,7 +7,7 @@ import { Brand } from "../atoms/Brand";
 import { Button } from "../atoms/Button";
 import { useRouter } from "next/navigation";
 import { isAdmin, useAuth } from "../auth/AuthContext";
-import { notifyError } from "@/lib/alerts";
+import { notifyError, notifySuccess } from "@/lib/alerts";
 
 export function AuthPanel({ register = false }: { register?: boolean }) {
   const router = useRouter();
@@ -60,12 +60,13 @@ export function AuthPanel({ register = false }: { register?: boolean }) {
                 });
               else {
                 const session = await login(values.email, values.password);
+                void notifySuccess("Correcto", "Se inicio la sesión de manera correcta");
                 router.replace(isAdmin(session) ? "/admin" : "/perfil");
               }
-            } catch (error) {
+            } catch (_error) {
               void notifyError(
                 "No pudimos completar la solicitud",
-                error instanceof Error ? error.message : "Intenta de nuevo.",
+                "Intenta nuevamente en unos minutos.",
               );
             } finally {
               actions.setSubmitting(false);

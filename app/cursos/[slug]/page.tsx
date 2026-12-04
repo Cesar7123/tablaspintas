@@ -8,7 +8,8 @@ import { FaqSection } from "@/components/organisms/FaqSection";
 import { CourseClosingCta } from "@/components/organisms/CourseClosingCta";
 import { CourseAccessActions } from "@/components/organisms/CourseAccessActions";
 import { isAdmin, useAuth } from "@/components/auth/AuthContext";
-import { api, Certificate, Course, Enrollment, resolveAssetUrl } from "@/lib/api";
+import { api, Certificate, Course, Enrollment } from "@/lib/api";
+import { CourseGallery } from "@/components/organisms/CourseGallery";
 import { CourseMaterialDownload } from "@/components/organisms/CourseMaterialDownload";
 import { CourseComments } from "@/components/organisms/CourseComments";
 import { notifyError } from "@/lib/alerts";
@@ -109,8 +110,25 @@ export default function CourseDetailPage() {
     return (
       <>
         <Navigation solid />
-        <main className="catalog-page">
-          <p>Cargando curso...</p>
+        <main className="min-h-screen overflow-hidden bg-[#F4EADC] text-[#3D3530]">
+          <span className="sr-only" role="status" aria-live="polite">
+            Cargando curso…
+          </span>
+          <section className="grid gap-8 bg-[#F5F2ED] p-5 md:grid-cols-[1.05fr_1fr] md:gap-12 md:p-12">
+            <div className="h-[300px] animate-pulse rounded-2xl bg-[#E8DFD2] md:h-[450px]" />
+            <div className="flex flex-col gap-5 pt-2">
+              <div className="h-6 w-28 animate-pulse rounded-lg bg-[#E8DFD2]" />
+              <div className="h-10 w-3/4 animate-pulse rounded-lg bg-[#E8DFD2]" />
+              <div className="h-8 w-full animate-pulse rounded-lg bg-[#E8DFD2]" />
+              <div className="h-16 w-full animate-pulse rounded-lg bg-[#E8DFD2]" />
+              <div className="h-5 w-40 animate-pulse rounded-lg bg-[#E8DFD2]" />
+              <div className="h-12 w-full animate-pulse rounded-lg bg-[#E8DFD2]" />
+            </div>
+          </section>
+          <section className="border-t border-[#DCD8CB] bg-[#F5F2ED] p-5 md:p-12">
+            <div className="h-8 w-48 animate-pulse rounded-lg bg-[#E8DFD2]" />
+            <div className="mt-6 h-24 w-full animate-pulse rounded-lg bg-[#E8DFD2]" />
+          </section>
         </main>
       </>
     );
@@ -126,15 +144,7 @@ export default function CourseDetailPage() {
     <main className="min-h-screen overflow-hidden bg-[#F4EADC] text-[#3D3530]">
       <Navigation solid />
       <section className="grid gap-8 bg-[#F5F2ED] p-5 md:grid-cols-[1.05fr_1fr] md:gap-12 md:p-12">
-        <div className="h-[300px] overflow-hidden rounded-2xl bg-[#E8DFD2] md:h-[450px]">
-          {course.thumbnail_url && (
-            <img
-              src={resolveAssetUrl(course.thumbnail_url)}
-              alt={course.title}
-              className="h-full w-full object-cover"
-            />
-          )}
-        </div>
+        <CourseGallery course={course} />
         <div className="flex flex-col gap-5 pt-2">
           <span className="w-fit rounded-lg bg-[#F0B23E] px-3.5 py-1.5 font-display text-xs font-semibold text-[#F4EADC]">
             Curso en vivo

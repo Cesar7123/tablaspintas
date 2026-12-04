@@ -20,16 +20,15 @@ export const homeCopy = {
     eyebrow: "Próximas fechas",
     title: "Cursos\nen vivo",
     description:
-      "Sesiones en vivo por Zoom. Certificado descargable al finalizar. Replay disponible si no puedes asistir en tiempo real.",
+      "Sesiones en vivo. Certificado descargable al finalizar. Replay disponible si no puedes asistir en tiempo real.",
     catalog_eyebrow: "TP / CATÁLOGO",
     catalog_title: "Encuentra tu próxima mesa de inspiración.",
-    catalog_description:
-      "Explora todas las fechas, niveles y técnicas disponibles en la academia.",
+    catalog_description: "Explora todas las fechas, niveles y técnicas disponibles en la academia.",
     catalog_button_title: "Explorar catálogo",
   },
   contact: {
     eyebrow: "Contáctanos",
-    title: "¿Listo para crear tu\nobra maestra?",
+    title: "¿Listo para hacer tu\ntablita?",
     description:
       "Escríbenos para más información sobre nuestros cursos, catálogos personalizados o eventos especiales.",
     aside_title: "Hagamos algo\ndelicioso\njuntos.",

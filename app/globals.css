@@ -74,13 +74,15 @@ a {
 }
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
 }
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--mustard);
   outline-offset: 4px;
 }
@@ -605,6 +607,20 @@ textarea:focus-visible {
   outline: 0;
   box-shadow: 0 2px 0 var(--orange);
 }
+.contact select {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #b9aea3;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 0;
+  color: var(--ink);
+}
+.contact select:focus {
+  border-color: var(--orange);
+  outline: 0;
+  box-shadow: 0 2px 0 var(--orange);
+}
 .contact .button {
   align-self: flex-start;
   margin-top: 20px;
@@ -731,9 +747,9 @@ textarea:focus-visible {
     bottom: 25px;
   }
   .marquee {
-    justify-content: flex-start;
+    justify-content: center;
     overflow: hidden;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     white-space: nowrap;
     font-size: 9px;
     gap: 14px;
@@ -1442,6 +1458,7 @@ textarea:focus-visible {
 }
 .auth-panel input,
 .settings-form input,
+.settings-form select,
 .checkout-card input {
   width: 100%;
   border: 0;
@@ -1452,10 +1469,28 @@ textarea:focus-visible {
 }
 .auth-panel input:focus,
 .settings-form input:focus,
+.settings-form select:focus,
 .checkout-card input:focus {
   outline: 0;
   border-color: var(--orange);
   box-shadow: 0 2px 0 var(--orange);
+}
+.phone-lada {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.phone-lada-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+  align-items: end;
+}
+.phone-lada-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 .auth-panel .button {
   margin-top: 20px;
@@ -3038,7 +3073,7 @@ textarea:focus-visible {
     width: calc(100% - 90px);
   }
   .hero-variant-editorial .hero-copy {
-    padding-top: 60px;
+    padding-top: 75px;
   }
   .hero-variant-editorial .hero-copy h1 {
     font-size: clamp(4rem, 19vw, 6.5rem);
@@ -3155,7 +3190,7 @@ textarea:focus-visible {
     padding: 150px 0 90px;
   }
   .hero-editorial-top {
-    bottom: 60px;
+    bottom: 10px;
   }
   .hero-editorial-top > span:last-child {
     display: none;

@@ -40,6 +40,7 @@ const emptyForm = {
   occupancy: "25",
   date_of_transmission: "",
   google_meet_link: "",
+  google_drive_recorded_link: "",
   thumbnail_url: "",
   published: false,
 };
@@ -185,11 +186,12 @@ export function CoursesPanel() {
     instructor_name: course.instructor_name ?? "",
     price_mxn: String(course.price_mxn ?? ""),
     duration_days: String(course.duration_days ?? 30),
-    occupancy: String(course.occupancy ?? 25),
+    occupancy: String(course.occupancy ?? 9999),
     date_of_transmission: course.date_of_transmission
       ? toInputValue(new Date(course.date_of_transmission), "datetime")
       : "",
     google_meet_link: course.google_meet_link ?? "",
+    google_drive_recorded_link: course.google_drive_recorded_link ?? "",
     thumbnail_url: course.thumbnail_url ?? "",
     published: Boolean(course.published),
   });
@@ -203,7 +205,8 @@ export function CoursesPanel() {
     duration_days: Number(form.duration_days),
     occupancy: Number(form.occupancy),
     date_of_transmission: new Date(form.date_of_transmission).toISOString(),
-    google_meet_link: form.google_meet_link,
+    google_meet_link: form.google_meet_link.trim() || undefined,
+    google_drive_recorded_link: form.google_drive_recorded_link.trim() || undefined,
     thumbnail_url: thumbnailFile ? undefined : form.thumbnail_url,
     published: form.published,
   });
@@ -397,14 +400,20 @@ export function CoursesPanel() {
   };
 
   const shortFields = [
-    { key: "title", label: "Título", type: "text" },
-    { key: "subtitle", label: "Subtítulo", type: "text" },
-    { key: "instructor_name", label: "Instructor", type: "text" },
-    { key: "price_mxn", label: "Precio MXN", type: "number" },
-    { key: "duration_days", label: "Días de acceso", type: "number" },
-    { key: "occupancy", label: "Cupos", type: "number" },
-    { key: "date_of_transmission", label: "Fecha y hora", type: "datetime" },
-    { key: "google_meet_link", label: "Enlace Google Meet", type: "url" },
+    { key: "title", label: "Título", type: "text", optional: false },
+    { key: "subtitle", label: "Subtítulo", type: "text", optional: false },
+    { key: "instructor_name", label: "Instructor", type: "text", optional: false },
+    { key: "price_mxn", label: "Precio MXN", type: "number", optional: false },
+    { key: "duration_days", label: "Días de acceso", type: "number", optional: false },
+    { key: "occupancy", label: "Cupos", type: "number", optional: false },
+    { key: "date_of_transmission", label: "Fecha y hora", type: "datetime", optional: false },
+    { key: "google_meet_link", label: "Enlace Google Meet", type: "url", optional: true },
+    {
+      key: "google_drive_recorded_link",
+      label: "Enlace de grabación (Google Drive)",
+      type: "url",
+      optional: true,
+    },
   ] as const;
 
   return (
@@ -421,24 +430,27 @@ export function CoursesPanel() {
         </CardHeader>
         <CardContent>
           <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-            {shortFields.map(({ key, label, type }) =>
+            {shortFields.map(({ key, label, type, optional }) =>
               type === "datetime" ? (
                 <DateTime
                   key={key}
                   id={`course-${key}`}
-                  label={label}
+                  label={optional ? `${label} (opcional)` : label}
                   mode="datetime"
-                  required
+                  required={!optional}
                   disabled={saving}
                   value={form[key]}
                   onChange={(value) => setField(key, value)}
                 />
               ) : (
                 <div key={key} className="flex flex-col gap-2">
-                  <Label htmlFor={`course-${key}`}>{label}</Label>
+                  <Label htmlFor={`course-${key}`}>
+                    {label}
+                    {optional ? " (opcional)" : ""}
+                  </Label>
                   <Input
                     id={`course-${key}`}
-                    required
+                    required={!optional}
                     type={type}
                     min={type === "number" ? 0 : undefined}
                     step={key === "price_mxn" ? "0.01" : undefined}

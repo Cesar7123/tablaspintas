@@ -114,7 +114,6 @@ export function Hero({ content }: { content?: CmsPageContent }) {
       {isEditorial && (
         <div className="hero-editorial-top">
           <span>{content?.first_text || "Tablas Pintas presenta"}</span>
-          <span>Vol. 01 · Guadalajara, Jalisco</span>
         </div>
       )}
       <div

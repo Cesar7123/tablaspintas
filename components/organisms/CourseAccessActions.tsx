@@ -39,7 +39,11 @@ export function CourseAccessActions({
 
   if (isLoading) {
     return (
-      <p className="font-display text-base text-[#8C5A32]" role="status">
+      <p className="flex items-center gap-3 font-display text-base text-[#8C5A32]" role="status">
+        <span
+          aria-hidden
+          className="size-5 animate-spin rounded-full border-2 border-[#8C5A32]/30 border-t-[#8C5A32]"
+        />
         Validando tu acceso al curso…
       </p>
     );
@@ -49,7 +53,11 @@ export function CourseAccessActions({
 
   if (now === null) {
     return (
-      <p className="font-display text-base text-[#8C5A32]" role="status">
+      <p className="flex items-center gap-3 font-display text-base text-[#8C5A32]" role="status">
+        <span
+          aria-hidden
+          className="size-5 animate-spin rounded-full border-2 border-[#8C5A32]/30 border-t-[#8C5A32]"
+        />
         Revisando disponibilidad…
       </p>
     );

@@ -23,7 +23,7 @@ const fallbackFaqs: Faq[] = [
     position: 3,
     question: "¿Cuándo recibo mi certificado?",
     answer:
-      "El certificado PDF está disponible para descargar inmediatamente después de que termina la sesión de Zoom, o cuando abres la grabación por primera vez.",
+      "El certificado PDF está disponible para descargar inmediatamente después de que termina la sesión en vivo, o cuando abres la grabación por primera vez.",
   },
   {
     id: "fallback-4",
@@ -37,7 +37,7 @@ const fallbackFaqs: Faq[] = [
     position: 5,
     question: "¿Puedo tomar el curso desde cualquier país?",
     answer:
-      "Sí, las sesiones son por Zoom y aceptamos pagos internacionales. Solo verifica el huso horario de tu zona.",
+      "Sí, las sesiones son mediante videollamadas y aceptamos pagos internacionales. Solo verifica el huso horario de tu zona.",
   },
   {
     id: "fallback-6",
@@ -74,19 +74,31 @@ export function FaqSection() {
   const toggle = (id: string) => setCollapsed((current) => ({ ...current, [id]: !current[id] }));
 
   return (
-    <section aria-labelledby="faq-title" className="relative overflow-hidden bg-[#F4EADC] p-5 md:p-12">
+    <section
+      aria-labelledby="faq-title"
+      className="relative overflow-hidden bg-[#F4EADC] p-5 md:p-12"
+    >
       <div
         aria-hidden
         className="pointer-events-none absolute right-0 top-1/3 hidden h-1/2 w-40 text-[#E57A3A]/40 lg:block"
       >
-        <svg viewBox="0 0 160 300" fill="none" stroke="currentColor" strokeWidth="1.2" className="h-full w-full">
+        <svg
+          viewBox="0 0 160 300"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          className="h-full w-full"
+        >
           <path d="M140 10 C 90 70, 150 120, 110 180 S 40 260, 120 290" />
           <path d="M110 180 C 80 170, 60 190, 50 220" />
           <circle cx="120" cy="60" r="2.5" fill="#F0B23E" stroke="none" />
         </svg>
       </div>
       <div className="relative mx-auto max-w-4xl">
-        <h2 id="faq-title" className="text-left font-brand text-4xl leading-tight text-[#E57A3A] md:text-5xl">
+        <h2
+          id="faq-title"
+          className="text-left font-brand text-4xl leading-tight text-[#E57A3A] md:text-5xl"
+        >
           PREGUNTAS FRECUENTES
         </h2>
         <div className="mt-8 flex flex-col gap-4">
@@ -110,11 +122,16 @@ export function FaqSection() {
                     >
                       <path d="M2 1 L10 6 L2 11 Z" />
                     </svg>
-                    <span className="font-subtitle text-xl leading-snug text-[#8C5A32]">{faq.question}</span>
+                    <span className="font-subtitle text-xl leading-snug text-[#8C5A32]">
+                      {faq.question}
+                    </span>
                   </button>
                 </h3>
                 {open && (
-                  <p id={panelId} className="mt-3 pl-6 font-display text-lg leading-relaxed text-[#8C5A32]">
+                  <p
+                    id={panelId}
+                    className="mt-3 pl-6 font-display text-lg leading-relaxed text-[#8C5A32]"
+                  >
                     {faq.answer}
                   </p>
                 )}

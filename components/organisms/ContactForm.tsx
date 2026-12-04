@@ -6,9 +6,18 @@ import { Button } from "../atoms/Button";
 import { api } from "@/lib/api";
 import { useAuth } from "../auth/AuthContext";
 import { notifyError, notifySuccess } from "@/lib/alerts";
+import { PhoneLadaField } from "../molecules/PhoneLadaField";
+import {
+  composeMexicoPhone,
+  isCompleteMexicoPhone,
+  normalizeLada,
+  normalizeLocalNumber,
+  parseMexicoPhone,
+} from "@/lib/mexico-ladas";
 
 export function ContactForm() {
   const { user } = useAuth();
+  const parsedPhone = parseMexicoPhone(user?.phone);
 
   return (
     <Formik
@@ -16,7 +25,9 @@ export function ContactForm() {
       initialValues={{
         name: user?.full_name ?? "",
         email: user?.email ?? "",
-        phone: user?.phone ?? "",
+        region: parsedPhone.regionCode,
+        lada: parsedPhone.lada,
+        phone: parsedPhone.number,
         subject: "",
         message: "",
       }}
@@ -25,14 +36,34 @@ export function ContactForm() {
           .min(2, "Escribe tu nombre completo")
           .required("Tu nombre es obligatorio"),
         email: Yup.string().email("Usa un correo válido").required("Tu correo es obligatorio"),
-        phone: Yup.string(),
+        phone: Yup.string().test(
+          "phone-10-digits",
+          "La lada y el número deben sumar 10 dígitos",
+          function (value) {
+            const number = normalizeLocalNumber(value ?? "");
+            if (!number) return true;
+            const lada = normalizeLada(this.parent.lada ?? "");
+            if (!lada) return true;
+            return isCompleteMexicoPhone(lada, value ?? "");
+          },
+        ),
+        region: Yup.string().when("phone", {
+          is: (value: string) => normalizeLocalNumber(value ?? "").length > 0,
+          then: (schema) => schema.required("Selecciona tu estado"),
+        }),
         message: Yup.string()
           .min(10, "Cuéntanos un poco más")
           .required("El mensaje es obligatorio"),
       })}
       onSubmit={async (values, actions) => {
         try {
-          await api.contact(values);
+          await api.contact({
+            name: values.name,
+            email: values.email,
+            phone: composeMexicoPhone(values.lada, values.phone),
+            subject: values.subject,
+            message: values.message,
+          });
           actions.resetForm();
           void notifySuccess("Mensaje enviado", "Gracias. Te escribiremos muy pronto.");
         } catch (error) {
@@ -58,8 +89,7 @@ export function ContactForm() {
         />
         <label htmlFor="subject">Asunto</label>
         <Field id="subject" name="subject" placeholder="¿En qué podemos ayudarte?" />
-        <label htmlFor="phone">Teléfono</label>
-        <Field id="phone" name="phone" type="tel" placeholder="+52 55 0000 0000" />
+        <PhoneLadaField regionName="region" ladaName="lada" numberName="phone" />
         <label htmlFor="message">Cuéntanos un poco más</label>
         <Field
           as="textarea"

@@ -47,7 +47,7 @@ export function CourseClosingCta({
             ? "CONTINÚA CON TU CURSO"
             : paymentPending
               ? "ESTAMOS CONFIRMANDO TU PAGO"
-              : "¿LISTO PARA CREAR TU OBRA MAESTRA?"}
+              : "¿LISTO PARA HACER TU TABLITA?"}
         </h2>
         <p className="font-display text-xl text-[#FFF9EE]">
           {paymentPending
@@ -66,9 +66,7 @@ export function CourseClosingCta({
           purchaseLabel={`Inscribirme Ahora — ${price}`}
           centered
         />
-        {(!enrollment || enrollment.status === "expired") &&
-          !isLoading &&
-          !error && (
+        {(!enrollment || enrollment.status === "expired") && !isLoading && !error && (
           <p className="font-display text-base text-[#FFF9EE]">
             Garantía de satisfacción · Pago seguro · Acceso inmediato
           </p>

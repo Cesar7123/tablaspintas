@@ -3,7 +3,6 @@
 import { MouseEvent, useEffect, useRef, useState } from "react";
 import { Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { renderPdfPage, PdfSource } from "@/lib/pdf-render";
@@ -25,8 +24,9 @@ const TARGETS: { key: Target; label: string; color: string }[] = [
   { key: "date", label: "Fecha", color: "bg-[#7BA45B] text-white" },
 ];
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
-const round = (value: number) => Math.round(value * 10000) / 10000;
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+const round1 = (value: number) => Math.round(value * 10) / 10;
 
 type CertificatePlacerProps = {
   source: PdfSource;
@@ -74,16 +74,16 @@ export function CertificatePlacer({
     const rect = surfaceRef.current?.getBoundingClientRect();
     if (!rect) return;
     const point = {
-      x: round(clamp((event.clientX - rect.left) / rect.width)),
-      y: round(clamp((event.clientY - rect.top) / rect.height)),
+      x: round1(clamp((event.clientX - rect.left) / rect.width, 0, 1) * 100) / 100,
+      y: round1(clamp((event.clientY - rect.top) / rect.height, 0, 1) * 100) / 100,
     };
     onChange({ ...placement, [target]: point });
   };
 
   const setCoordinate = (axis: keyof CertificatePoint, percent: string) => {
     const current = placement[target] ?? { x: 0.5, y: 0.5 };
-    const value = clamp((Number(percent) || 0) / 100);
-    onChange({ ...placement, [target]: { ...current, [axis]: round(value) } });
+    const value = round1(clamp(Number(percent) || 0, 0, 100)) / 100;
+    onChange({ ...placement, [target]: { ...current, [axis]: value } });
   };
 
   const selected = placement[target];
@@ -106,7 +106,7 @@ export function CertificatePlacer({
         </div>
         <p className="text-xs text-muted-foreground">
           Elige el campo a ubicar (nombre, firma o fecha) y haz clic sobre la página 1 del PDF.
-          También puedes escribir los porcentajes (0 a 100) en los campos inferiores.
+          También puedes ajustar los porcentajes (0 a 100) con los deslizadores inferiores.
         </p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Campo a ubicar">
@@ -165,31 +165,41 @@ export function CertificatePlacer({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="placement-x">Posición horizontal (%)</Label>
-          <Input
-            id="placement-x"
-            type="number"
-            min={0}
-            max={100}
-            step={0.1}
-            disabled={disabled}
-            value={selected ? round(selected.x * 100) : ""}
-            placeholder="Sin ubicar"
-            onChange={(event) => setCoordinate("x", event.target.value)}
-          />
+          <div className="flex items-center gap-3">
+            <input
+              id="placement-x"
+              type="range"
+              min={0}
+              max={100}
+              step={0.1}
+              disabled={disabled}
+              value={selected ? round1(selected.x * 100) : 50}
+              onChange={(event) => setCoordinate("x", event.target.value)}
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[hsl(var(--brand))]"
+            />
+            <span className="w-14 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+              {selected ? `${round1(selected.x * 100).toFixed(1)}%` : "—"}
+            </span>
+          </div>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="placement-y">Posición vertical (%)</Label>
-          <Input
-            id="placement-y"
-            type="number"
-            min={0}
-            max={100}
-            step={0.1}
-            disabled={disabled}
-            value={selected ? round(selected.y * 100) : ""}
-            placeholder="Sin ubicar"
-            onChange={(event) => setCoordinate("y", event.target.value)}
-          />
+          <div className="flex items-center gap-3">
+            <input
+              id="placement-y"
+              type="range"
+              min={0}
+              max={100}
+              step={0.1}
+              disabled={disabled}
+              value={selected ? round1(selected.y * 100) : 50}
+              onChange={(event) => setCoordinate("y", event.target.value)}
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[hsl(var(--brand))]"
+            />
+            <span className="w-14 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+              {selected ? `${round1(selected.y * 100).toFixed(1)}%` : "—"}
+            </span>
+          </div>
         </div>
       </div>
       {locatorOpen && (
