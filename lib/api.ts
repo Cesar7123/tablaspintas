@@ -197,6 +197,8 @@ export type SiteSettings = {
 
 export type CmsConceptVariant = "default" | "grid" | "editorial";
 
+export type CmsPageKey = "home" | "courses" | "contact" | "products";
+
 export type HomeSectionCopy = {
   eyebrow?: string;
   title?: string;
@@ -710,15 +712,15 @@ export const api = {
       body: JSON.stringify(body),
     }),
   // Public CMS read: published content only.
-  content: (page: string) => apiFetch<CmsPageContent>(`/content/${page}`),
+  content: (page: CmsPageKey) => apiFetch<CmsPageContent>(`/content/${page}`),
   // Protected admin CMS read: returns drafts too. Requires the backend
   // `GET /v1/admin/content/:pageKey` route (admin JWT); see contract note in
   // FRONTEND_INTEGRATION.md. The public `content` route stays the fallback for
   // environments where that route has not shipped yet.
-  adminContent: (page: string) => apiFetch<CmsPageContent>(`/admin/content/${page}`),
+  adminContent: (page: CmsPageKey) => apiFetch<CmsPageContent>(`/admin/content/${page}`),
   // Load content for the admin editor: prefer the protected admin route so
   // unpublished drafts render, then fall back to the published public route.
-  contentForEdit: async (page: string): Promise<CmsPageContent> => {
+  contentForEdit: async (page: CmsPageKey): Promise<CmsPageContent> => {
     try {
       return await api.adminContent(page);
     } catch (error) {
@@ -811,7 +813,7 @@ export const api = {
     apiFetch<Faq>(`/admin/faqs/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deleteFaq: (id: string) => apiFetch<void>(`/admin/faqs/${id}`, { method: "DELETE" }),
   updateContent: async (
-    page: string,
+    page: CmsPageKey,
     body: CmsContentPayload,
     files: UploadFiles = {},
   ) => {
