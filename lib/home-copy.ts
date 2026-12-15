@@ -40,3 +40,11 @@ export const homeCopy = {
     copyright: "© 2020—2026 Tablas Pintas",
   },
 } as const;
+
+/** Copy fija de la sección de productos en la landing (no depende del CMS). */
+export const productsShowcaseCopy = {
+  eyebrow: "Tienda",
+  title: "Nuestras\nTablas",
+  description: "Tablas listas para compartir. Una selección distinta en cada visita.",
+  cta: "Ver todos",
+} as const;

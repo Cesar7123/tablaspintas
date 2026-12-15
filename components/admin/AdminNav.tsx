@@ -10,6 +10,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  Package,
   ReceiptText,
   Users,
 } from "lucide-react";
@@ -38,6 +39,7 @@ const groups: { label: string; items: NavItem[] }[] = [
     label: "Catálogo",
     items: [
       { href: "/admin/cursos", label: "Cursos", icon: GraduationCap },
+      { href: "/admin/productos", label: "Productos", icon: Package },
       { href: "/admin/cms", label: "CMS", icon: FileText },
       { href: "/admin/faqs", label: "Preguntas frecuentes", icon: HelpCircle },
     ],

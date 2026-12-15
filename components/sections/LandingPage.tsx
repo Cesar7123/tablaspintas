@@ -5,6 +5,7 @@ import { Navigation } from "../organisms/Navigation";
 import { Hero } from "../organisms/Hero";
 import { Pillars } from "../organisms/Pillars";
 import { Courses } from "../organisms/Courses";
+import { ProductsShowcase } from "../organisms/ProductsShowcase";
 import { Testimonials } from "../organisms/Testimonials";
 import { Contact } from "../organisms/Contact";
 import { ComingSoon } from "../organisms/ComingSoon";
@@ -71,6 +72,9 @@ export function LandingPage() {
             ctaLink={landing?.content.cta_link}
             copy={homeSections?.courses}
           />
+        </Reveal>
+        <Reveal>
+          <ProductsShowcase />
         </Reveal>
         <Reveal>
           <Contact copy={homeSections?.contact} />

@@ -336,16 +336,21 @@ export function CoursesPanel() {
         help_material: helpFile,
         certificate_base: certificateFile,
       };
-      if (wasEditing && editingCourseId) {
-        await api.updateCourse(editingCourseId, payload, files);
+      const response =
+        wasEditing && editingCourseId
+          ? await api.updateCourse(editingCourseId, payload, files)
+          : await api.createCourse(payload, files);
+      const saved = unwrapCourse(response);
+      if (Object.keys(saved).length) {
+        setEditingCourseId(saved.id ?? editingCourseId);
+        applyCourse(saved, {});
       } else {
-        await api.createCourse(payload, files);
+        setEditingCourseId(null);
+        setForm(emptyForm);
+        setThumbnailFile(null);
+        setModules([]);
+        loadFiles(null);
       }
-      setEditingCourseId(null);
-      setForm(emptyForm);
-      setThumbnailFile(null);
-      setModules([]);
-      loadFiles(null);
       useCoursesStore.getState().invalidate();
       load();
       void notifySuccess(wasEditing ? "Curso actualizado" : "Curso creado", title);

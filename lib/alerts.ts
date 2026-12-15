@@ -49,6 +49,20 @@ export function notifyError(title: string, text?: string, confirmButtonText = "E
   });
 }
 
+/** Muestra el folio del pedido antes de redirigir a WhatsApp (no se cierra al tocar fuera). */
+export async function notifyOrderCreated(folio: string) {
+  const result = await Swal.fire({
+    ...brand,
+    icon: "success",
+    title: `Pedido ${folio} creado`,
+    text: "Te llevamos a WhatsApp para confirmar tu pedido y el costo de envío con un asesor.",
+    confirmButtonText: "Ir a WhatsApp",
+    allowOutsideClick: false,
+    allowEscapeKey: false,
+  });
+  return result.isConfirmed;
+}
+
 export async function confirmAction({
   title,
   text,

@@ -370,6 +370,65 @@ export type Certificate = {
   issued_at: string;
 };
 
+export type ProductItem = {
+  id: string;
+  title: string;
+  description: string;
+  price_mxn: number;
+  image_url: string | null;
+  servings_min: number;
+  servings_max: number;
+  ingredients: string[];
+  published: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Pagination = {
+  current_page: number;
+  total_pages: number;
+  total_count: number;
+};
+
+export type FulfillmentType = "pickup_branch" | "shipping_zmg" | "shipping_outside_zmg";
+
+/** Solo {product_id, quantity}: el precio lo calcula el backend. */
+export type OrderItemRequest = { product_id: string; quantity: number };
+
+export type OrderRequest = {
+  items: OrderItemRequest[];
+  fulfillment_type: FulfillmentType;
+  customer_name: string;
+  customer_phone: string;
+  customer_email?: string;
+  address?: string;
+  notes?: string;
+};
+
+export type OrderResponse = {
+  order_id: string;
+  folio: string;
+  status: "pending_whatsapp";
+  subtotal_mxn: number;
+  currency: "MXN";
+  shipping_note?: string;
+  whatsapp_url: string;
+  whatsapp_message: string;
+};
+
+/** Campos del formulario admin; `ingredients` viaja como texto separado por comas. */
+export type ProductPayload = {
+  title?: string;
+  description?: string;
+  price_mxn?: number;
+  servings_min?: number;
+  servings_max?: number;
+  ingredients?: string;
+  published?: boolean;
+  sort_order?: number;
+};
+
 export type ApiErrorShape = {
   error?: { code?: string; message?: string } | string;
   message?: string;
@@ -550,6 +609,20 @@ function requestBody(fields: Record<string, unknown>, files: UploadFiles = {}): 
   return body;
 }
 
+/**
+ * Multipart para productos: el backend admin exige multipart siempre (también sin imagen),
+ * así que se construye FormData directamente. Nunca se fija Content-Type a mano.
+ */
+function productFormData(fields: ProductPayload, image?: File | null): FormData {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === null) continue;
+    body.append(key, String(value));
+  }
+  if (image) body.append("image", image);
+  return body;
+}
+
 const HOME_LANDING_CACHE_TTL_MS = 5 * 60 * 1000;
 let homeLandingCache: { data: HomeLandingData; fetchedAt: number } | null = null;
 let homeLandingRequest: Promise<HomeLandingData> | null = null;
@@ -701,6 +774,35 @@ export const api = {
   updateCourse: (id: string, body: CoursePayload, files: UploadFiles = {}) =>
     apiFetch<Course>(`/courses/${id}`, { method: "PUT", body: requestBody(body, files) }),
   deleteCourse: (id: string) => apiFetch<void>(`/courses/${id}`, { method: "DELETE" }),
+  products: (query = "") =>
+    apiFetch<{ products: ProductItem[]; pagination: Pagination }>(
+      `/products${query ? `?${query}` : ""}`,
+    ),
+  // Sin caché: cada visita de la landing muestra una selección distinta.
+  productsRandom: (limit = 4) =>
+    apiFetch<{ products: ProductItem[] }>(`/products/random?limit=${limit}`, {
+      method: "GET",
+      cache: "no-store",
+    }),
+  product: (id: string) => apiFetch<ProductItem>(`/products/${encodeURIComponent(id)}`),
+  createOrder: (body: OrderRequest) =>
+    apiFetch<OrderResponse>("/orders", { method: "POST", body: JSON.stringify(body) }),
+  adminProducts: (query = "") =>
+    apiFetch<{ products: ProductItem[]; pagination: Pagination }>(
+      `/admin/products${query ? `?${query}` : ""}`,
+    ),
+  adminCreateProduct: (body: ProductPayload, image?: File | null) =>
+    apiFetch<ProductItem>("/admin/products", {
+      method: "POST",
+      body: productFormData(body, image),
+    }),
+  adminUpdateProduct: (id: string, body: ProductPayload, image?: File | null) =>
+    apiFetch<ProductItem>(`/admin/products/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: productFormData(body, image),
+    }),
+  adminDeleteProduct: (id: string) =>
+    apiFetch<void>(`/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" }),
   faqs: () => apiFetch<{ faqs: Faq[] }>("/faqs"),
   adminFaqs: () => apiFetch<{ faqs: Faq[] }>("/admin/faqs"),
   createFaq: (body: Omit<Faq, "id">) =>
