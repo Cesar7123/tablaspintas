@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { InteriorHeader } from "@/components/organisms/InteriorHeader";
+import { CatalogHero } from "@/components/organisms/CatalogHero";
 import { Footer } from "@/components/organisms/Footer";
-import { EditorialTitle } from "@/components/molecules/EditorialTitle";
 import { ProductCard } from "@/components/molecules/ProductCard";
 import { api, type CmsPageContent, type Pagination, type ProductItem } from "@/lib/api";
 import { hydrateCart } from "@/lib/cart-store";
@@ -92,22 +91,15 @@ export default function ProductsCatalogPage() {
 
   return (
     <>
-      <InteriorHeader
-        eyebrow={content?.first_text?.trim() || "TIENDA"}
-        title={
-          <EditorialTitle
-            title={content?.title}
-            fallback={
-              <>
-                Nuestras <em>tablas</em>
-              </>
-            }
-          />
+      <CatalogHero
+        content={content ?? undefined}
+        eyebrowFallback="TIENDA"
+        titleFallback={
+          <>
+            Nuestras <em>tablas</em>
+          </>
         }
-        description={
-          content?.subtitle?.trim() ||
-          "Tablas listas para compartir, con ingredientes frescos y porciones para cada ocasión."
-        }
+        descriptionFallback="Tablas listas para compartir, con ingredientes frescos y porciones para cada ocasión."
       />
       <main className="product-page">
         <div className="product-toolbar">
