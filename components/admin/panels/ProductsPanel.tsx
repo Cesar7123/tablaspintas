@@ -240,9 +240,11 @@ export function ProductsPanel() {
   };
 
   const rows = products.map((product) => [
-    <div key="title" className="flex min-w-0 flex-col">
+    <div key="title" className="flex min-w-0 max-w-full flex-col">
       <strong className="truncate text-sm">{product.title}</strong>
-      <span className="truncate text-xs text-muted-foreground">{product.description}</span>
+      <span className="max-w-full whitespace-normal break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
+        {product.description}
+      </span>
     </div>,
     formatMxn(product.price_mxn),
     `${product.servings_min}–${product.servings_max} pers.`,

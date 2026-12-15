@@ -9,6 +9,7 @@ import {
   type CmsContentPayload,
   type CmsHeroSlide,
   type CmsPageContent,
+  type CmsPageKey,
   type CmsSelectedComment,
   type UploadFiles,
 } from "@/lib/api";
@@ -295,7 +296,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 export function CmsPanel() {
-  const [page, setPage] = useState("home");
+  const [page, setPage] = useState<CmsPageKey>("home");
   const [form, setForm] = useState<CmsForm>(EMPTY_FORM);
   const [selectedComments, setSelectedComments] = useState<CmsSelectedComment[]>([]);
   const [heroFile, setHeroFile] = useState<File | null>(null);
@@ -529,20 +530,25 @@ export function CmsPanel() {
         <CardHeader>
           <CardTitle>Contenido de página</CardTitle>
           <CardDescription>
-            Edita textos, hero, secciones editoriales y prueba social de Home y Cursos.
+            Edita textos, hero, secciones editoriales y prueba social de Home, Cursos y Productos.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={save} noValidate className="grid gap-7" aria-busy={busy}>
             <div className="flex flex-col gap-2 sm:max-w-xs">
               <Label htmlFor="cms-page">Página</Label>
-              <Select value={page} onValueChange={setPage} disabled={saving}>
+              <Select
+                value={page}
+                onValueChange={(value: CmsPageKey) => setPage(value)}
+                disabled={saving}
+              >
                 <SelectTrigger id="cms-page">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="home">Home</SelectItem>
                   <SelectItem value="courses">Cursos</SelectItem>
+                  <SelectItem value="products">Productos</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -604,7 +610,7 @@ export function CmsPanel() {
               </div>
             </fieldset>
 
-            {page === "courses" && (
+            {(page === "courses" || page === "products") && (
               <section aria-labelledby="cms-courses-hero-title" className="grid gap-4">
                 <div>
                   <h2 id="cms-courses-hero-title" className="font-display text-2xl text-foreground">

@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { InteriorHeader } from "@/components/organisms/InteriorHeader";
 import { Footer } from "@/components/organisms/Footer";
+import { EditorialTitle } from "@/components/molecules/EditorialTitle";
 import { ProductCard } from "@/components/molecules/ProductCard";
-import { api, type Pagination, type ProductItem } from "@/lib/api";
+import { api, type CmsPageContent, type Pagination, type ProductItem } from "@/lib/api";
 import { hydrateCart } from "@/lib/cart-store";
 import { notifyError } from "@/lib/alerts";
 
@@ -14,6 +15,7 @@ const PAGE_SIZE = 12;
 export default function ProductsCatalogPage() {
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [content, setContent] = useState<CmsPageContent | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -21,6 +23,21 @@ export default function ProductsCatalogPage() {
 
   useEffect(() => {
     hydrateCart();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .content("products")
+      .then((data) => {
+        if (active) setContent(data);
+      })
+      .catch(() => {
+        // The current literal header remains usable when the products CMS page is unavailable.
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const load = useCallback(async (nextPage: number) => {
@@ -76,13 +93,21 @@ export default function ProductsCatalogPage() {
   return (
     <>
       <InteriorHeader
-        eyebrow="TIENDA"
+        eyebrow={content?.first_text?.trim() || "TIENDA"}
         title={
-          <>
-            Nuestras <em>tablas</em>
-          </>
+          <EditorialTitle
+            title={content?.title}
+            fallback={
+              <>
+                Nuestras <em>tablas</em>
+              </>
+            }
+          />
         }
-        description="Tablas listas para compartir, con ingredientes frescos y porciones para cada ocasión."
+        description={
+          content?.subtitle?.trim() ||
+          "Tablas listas para compartir, con ingredientes frescos y porciones para cada ocasión."
+        }
       />
       <main className="product-page">
         <div className="product-toolbar">
