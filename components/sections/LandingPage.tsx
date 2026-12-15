@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { InteriorHeader } from "../organisms/InteriorHeader";
-import { EditorialTitle } from "../molecules/EditorialTitle";
+import { Navigation } from "../organisms/Navigation";
+import { Hero } from "../organisms/Hero";
 import { Pillars } from "../organisms/Pillars";
 import { Courses } from "../organisms/Courses";
 import { ProductsShowcase } from "../organisms/ProductsShowcase";
@@ -36,19 +36,13 @@ export function LandingPage() {
 
   const marquee = landing?.marquee.length ? landing.marquee : FALLBACK_MARQUEE;
   const homeSections = landing?.content.home_sections;
-  const eyebrow = landing?.content.first_text?.trim() || "Tablas Pintas presenta";
-  const title = landing?.content.title?.trim() ? landing.content.title : "Tablas\nPintas";
-  const description = landing?.content.subtitle?.trim() || "El arte de presentar alimentos";
 
   if (landing?.content.is_visible === false) return <ComingSoon />;
 
   return (
     <>
-      <InteriorHeader
-        eyebrow={eyebrow}
-        title={<EditorialTitle title={title} />}
-        description={description}
-      />
+      <Navigation />
+      <Hero content={landing?.content} />
       <div className="marquee" aria-label="Especialidades">
         {marquee.map((item, index) => (
           <span className="marquee-item" key={`${item}-${index}`}>

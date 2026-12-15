@@ -497,9 +497,10 @@ export async function fetchProtectedFile(path: string, fallbackName = "documento
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
 
-  let response = await request(getAccessToken());
+  const initialToken = getAccessToken();
+  let response = await request(initialToken);
   if (response.status === 401) {
-    const token = await refreshAccessToken();
+    const token = await refreshAccessToken(initialToken);
     if (token) response = await request(token);
   }
   if (!response.ok) {
@@ -551,23 +552,46 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return body as T;
 }
 
-async function refreshAccessToken() {
-  if (!refreshPromise) {
-    refreshPromise = fetch(`${API_URL}/auth/refresh`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "X-CSRF-Token": csrfToken() },
-    })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        const data = await parseResponse<{ access_token: string }>(response);
-        setAccessToken(data.access_token);
-        return data.access_token;
-      })
-      .catch(() => null)
-      .finally(() => {
-        refreshPromise = null;
+async function refreshAccessToken(failedToken: string | null = accessToken) {
+  const performRefresh = async (): Promise<string | null> => {
+    const stored = storedAccessToken();
+    if (stored && stored !== failedToken) {
+      setAccessToken(stored);
+      return stored;
+    }
+    try {
+      const response = await fetch(`${API_URL}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-CSRF-Token": csrfToken() },
       });
+      if (!response.ok) {
+        if (response.status === 401) {
+          const latest = storedAccessToken();
+          if (latest && latest !== failedToken) {
+            setAccessToken(latest);
+            return latest;
+          }
+          setAccessToken(null);
+        }
+        return null;
+      }
+      const data = await parseResponse<{ access_token: string }>(response);
+      setAccessToken(data.access_token);
+      return data.access_token;
+    } catch {
+      return null;
+    }
+  };
+
+  if (typeof navigator !== "undefined" && navigator.locks?.request) {
+    return navigator.locks.request("tp-auth-refresh", performRefresh).catch(() => null);
+  }
+
+  if (!refreshPromise) {
+    refreshPromise = performRefresh().finally(() => {
+      refreshPromise = null;
+    });
   }
   return refreshPromise;
 }
@@ -581,14 +605,15 @@ export async function apiFetch<T>(
   if (!headers.has("Content-Type") && options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
-  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  const tokenUsed = accessToken;
+  if (tokenUsed) headers.set("Authorization", `Bearer ${tokenUsed}`);
   const response = await fetch(apiRequestUrl(path), {
     ...options,
     credentials: "include",
     headers,
   });
   if (response.status === 401 && retry && !path.includes("/auth/refresh")) {
-    const token = await refreshAccessToken();
+    const token = await refreshAccessToken(tokenUsed);
     if (token) return apiFetch<T>(path, options, false);
   }
   return parseResponse<T>(response);

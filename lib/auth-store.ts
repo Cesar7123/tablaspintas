@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { api, ApiUser, setAccessToken } from "@/lib/api";
+import { api, ApiError, ApiUser, setAccessToken } from "@/lib/api";
 
 export type AuthUser = ApiUser & {
   name: string;
@@ -64,10 +64,12 @@ export const useAuthStore = create<AuthState>()(
             if (get().isInitialized) return;
             set({ user: mapUser(user), error: null });
           })
-          .catch(() => {
+          .catch((error) => {
             if (get().isInitialized) return;
-            setAccessToken(null);
-            set({ user: null });
+            if (error instanceof ApiError && error.status === 401) {
+              setAccessToken(null);
+              set({ user: null });
+            }
           })
           .finally(() => {
             set({ isLoading: false, isInitialized: true });
