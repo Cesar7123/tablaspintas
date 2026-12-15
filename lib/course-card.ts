@@ -1,8 +1,16 @@
 import type { CourseCardData } from "@/components/molecules/CourseCard";
-import { images } from "@/lib/content";
 import type { Course } from "@/lib/api";
 
 const TONES = ["mustard", "leaf", "orange"];
+
+function formatTransmission(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("es-MX", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
 
 export function toCourseCard(course: Course, index: number): CourseCardData {
   return {
@@ -10,12 +18,9 @@ export function toCourseCard(course: Course, index: number): CourseCardData {
     level: course.tags?.[0] ?? "Curso en vivo",
     title: course.title,
     description: course.subtitle || course.description || "",
-    time: new Date(course.date_of_transmission).toLocaleString("es-MX", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }),
+    time: formatTransmission(course.date_of_transmission),
     price: `$${Number(course.price_mxn).toLocaleString("es-MX")} MXN`,
     tone: TONES[index % TONES.length],
-    image: course.thumbnail_url || images.composition,
+    image: course.thumbnail_url ?? "",
   };
 }

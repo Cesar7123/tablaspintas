@@ -1,15 +1,14 @@
 import { ArrowIcon } from "../atoms/ArrowIcon";
 import { SectionHeader } from "../molecules/SectionHeader";
 import { EditorialTitle } from "../molecules/EditorialTitle";
-import { CourseCard, type CourseCardData } from "../molecules/CourseCard";
-import { courses as fallbackCourses } from "../../lib/content";
-import { homeCopy } from "../../lib/home-copy";
+import { CourseCard } from "../molecules/CourseCard";
+import { Trazo } from "../atoms/Trazo";
 import { toCourseCard } from "../../lib/course-card";
 import type { Course, HomeCoursesSection } from "../../lib/api";
 import { safeContentLink } from "../../lib/utils";
 
 export function Courses({
-  courses,
+  courses = [],
   ctaTitle,
   ctaLink,
   copy,
@@ -19,35 +18,41 @@ export function Courses({
   ctaLink?: string;
   copy?: HomeCoursesSection;
 }) {
-  const c = copy ?? homeCopy.courses;
-  const catalogButtonTitle = copy?.catalog_button_title || ctaTitle || c.catalog_button_title;
-  const upcoming: CourseCardData[] = courses?.length
-    ? courses.slice(0, 3).map((course, index) => toCourseCard(course, index))
-    : fallbackCourses;
+  const upcoming = courses.slice(0, 3).map((course, index) => toCourseCard(course, index));
+  const catalogButtonTitle = copy?.catalog_button_title || ctaTitle;
 
   return (
-    <section id="cursos" className="section courses">
-      <SectionHeader eyebrow={c.eyebrow} description={c.description}>
-        <EditorialTitle title={c.title} />
+    <section id="cursos" className="section courses trazo-host">
+      <Trazo src="queso_1.svg" place="left-top" />
+      <Trazo src="queso_2.svg" place="right-top" />
+      <Trazo src="fib_b.svg" place="left-bottom" />
+      <SectionHeader eyebrow={copy?.eyebrow} description={copy?.description}>
+        <EditorialTitle title={copy?.title} />
       </SectionHeader>
-      <div className="course-grid">
-        {upcoming.map((course, index) => (
-          <CourseCard key={course.slug} course={course} index={index} />
-        ))}
-      </div>
+      {upcoming.length ? (
+        <div className="course-grid">
+          {upcoming.map((course, index) => (
+            <CourseCard key={course.slug} course={course} index={index} />
+          ))}
+        </div>
+      ) : (
+        <p className="form-status">Aún no hay cursos programados.</p>
+      )}
       <div id="catalogo" className="catalog-cta">
         <div>
-          <span className="catalog-cta-index">{c.catalog_eyebrow}</span>
-          <h3>{c.catalog_title}</h3>
-          <p>{c.catalog_description}</p>
+          <span className="catalog-cta-index">{copy?.catalog_eyebrow}</span>
+          <h3>{copy?.catalog_title}</h3>
+          <p>{copy?.catalog_description}</p>
         </div>
-        <a
-          className="button primary"
-          href={safeContentLink(ctaLink, "/cursos")}
-          aria-label={`${catalogButtonTitle}: ver cursos`}
-        >
-          {catalogButtonTitle} <ArrowIcon />
-        </a>
+        {catalogButtonTitle && (
+          <a
+            className="button primary"
+            href={safeContentLink(ctaLink, "/cursos")}
+            aria-label={`${catalogButtonTitle}: ver cursos`}
+          >
+            {catalogButtonTitle} <ArrowIcon />
+          </a>
+        )}
       </div>
     </section>
   );

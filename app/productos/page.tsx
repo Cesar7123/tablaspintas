@@ -14,7 +14,7 @@ const PAGE_SIZE = 12;
 export default function ProductsCatalogPage() {
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
-  const [content, setContent] = useState<CmsPageContent | null>(null);
+  const [content, setContent] = useState<CmsPageContent | null | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -32,7 +32,7 @@ export default function ProductsCatalogPage() {
         if (active) setContent(data);
       })
       .catch(() => {
-        // The current literal header remains usable when the products CMS page is unavailable.
+        if (active) setContent(null);
       });
     return () => {
       active = false;
@@ -91,16 +91,7 @@ export default function ProductsCatalogPage() {
 
   return (
     <>
-      <CatalogHero
-        content={content ?? undefined}
-        eyebrowFallback="TIENDA"
-        titleFallback={
-          <>
-            Nuestras <em>tablas</em>
-          </>
-        }
-        descriptionFallback="Tablas listas para compartir, con ingredientes frescos y porciones para cada ocasión."
-      />
+      <CatalogHero content={content} />
       <main className="product-page">
         <div className="product-toolbar">
           <span>

@@ -2,49 +2,38 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowIcon } from "../atoms/ArrowIcon";
-import { Eyebrow } from "../atoms/Eyebrow";
-import { images } from "../../lib/content";
+import { EditorialTitle } from "../molecules/EditorialTitle";
 import { resolveAssetUrl, type CmsHeroSlide, type CmsPageContent } from "../../lib/api";
 import { safeContentLink } from "../../lib/utils";
 
-const FALLBACK_DESCRIPTION =
-  "Transformamos ingredientes simples en obras maestras comestibles. Aprende a crear tablas de frutas, quesos y embutidos que deleitan la vista y el paladar.";
-
-function HeroTitle({ title }: { title: string }) {
-  const lines = title.split("\n").filter((line) => line.trim());
-  return (
-    <h1>
-      {(lines.length ? lines : ["Tablas", "Pintas"]).map((line, index, all) =>
-        index === all.length - 1 && all.length > 1 ? (
-          <em key={line}>{line}</em>
-        ) : (
-          <span key={line}>{line}</span>
-        ),
-      )}
-    </h1>
-  );
+function slidesFrom(content: CmsPageContent): CmsHeroSlide[] {
+  if (content.hero_slides?.length) return content.hero_slides;
+  if (!content.title) return [];
+  return [
+    {
+      title: content.title,
+      hero_subtitle: content.subtitle ?? "",
+      text: "",
+      has_buttons: Boolean(content.cta_title),
+      button1_link: content.cta_link ?? "",
+      button1_title: content.cta_title ?? "",
+      button2_link: "",
+      button2_title: "",
+      image_url: content.hero_image_url ?? "",
+      video_url: "",
+    },
+  ];
 }
 
-export function Hero({ content }: { content?: CmsPageContent }) {
+export function Hero({ content }: { content: CmsPageContent }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const slides: CmsHeroSlide[] = content?.hero_slides?.length
-    ? content.hero_slides
-    : [
-        {
-          title: content?.title || "Tablas\nPintas",
-          hero_subtitle: content?.subtitle || "El arte de presentar alimentos",
-          text: FALLBACK_DESCRIPTION,
-          has_buttons: true,
-          button1_link: content?.cta_link || "/cursos",
-          button1_title: content?.cta_title || "Ver cursos",
-          image_url: content?.hero_image_url || images.hero,
-        },
-      ];
+  const slides = slidesFrom(content);
   const activeSlide = slides[activeIndex] ?? slides[0];
-  const image = resolveAssetUrl(activeSlide.image_url) || images.hero;
-  const video = resolveAssetUrl(activeSlide.video_url);
+
+  const image = activeSlide ? resolveAssetUrl(activeSlide.image_url) : "";
+  const video = activeSlide ? resolveAssetUrl(activeSlide.video_url) : "";
 
   useEffect(() => {
     if (activeIndex < slides.length) return;
@@ -69,28 +58,30 @@ export function Hero({ content }: { content?: CmsPageContent }) {
     void element.play().catch(() => undefined);
   }, [reducedMotion, video]);
 
+  if (!activeSlide || content.is_visible === false) return null;
+
   const firstLink = safeContentLink(activeSlide.button1_link);
   const secondLink = safeContentLink(activeSlide.button2_link);
-  const variant = content?.concept_variant ?? "default";
-  const landingCtaLink = safeContentLink(content?.cta_link);
-  const landingCtaTitle = content?.cta_title?.trim();
-
-  if (content?.is_visible === false) return null;
+  const variant = content.concept_variant ?? "default";
+  const landingCtaLink = safeContentLink(content.cta_link);
+  const landingCtaTitle = content.cta_title?.trim();
 
   const isGrid = variant === "grid";
   const isEditorial = variant === "editorial";
-  const backgroundImage = `url("${image.replaceAll('"', "%22")}")`;
+  const backgroundImage = image ? `url("${image.replaceAll('"', "%22")}")` : undefined;
 
   return (
     <section
       id="inicio"
       className={`hero hero-variant-${variant}${isGrid ? " hero-grid-split" : ""}`}
-      style={isGrid ? undefined : { backgroundImage }}
+      style={isGrid || !backgroundImage ? undefined : { backgroundImage }}
       aria-roledescription={slides.length > 1 ? "carrusel" : undefined}
       aria-label={slides.length > 1 ? "Contenido destacado" : undefined}
     >
       {isGrid ? (
-        <div className="hero-grid-media" style={{ backgroundImage }} aria-hidden="true" />
+        backgroundImage && (
+          <div className="hero-grid-media" style={{ backgroundImage }} aria-hidden="true" />
+        )
       ) : (
         <>
           {video && (
@@ -98,7 +89,7 @@ export function Hero({ content }: { content?: CmsPageContent }) {
               ref={videoRef}
               className="hero-background-media"
               src={video}
-              poster={image}
+              poster={image || undefined}
               muted
               loop
               playsInline
@@ -109,11 +100,9 @@ export function Hero({ content }: { content?: CmsPageContent }) {
           <div className="hero-overlay" />
         </>
       )}
-      {!isGrid && <span className="side-label left">EST. 2020</span>}
-      {!isGrid && <span className="side-label right">GUADALAJARA, JALISCO, MÉXICO</span>}
-      {isEditorial && (
+      {isEditorial && content.first_text && (
         <div className="hero-editorial-top">
-          <span>{content?.first_text || "Tablas Pintas presenta"}</span>
+          <span>{content.first_text}</span>
         </div>
       )}
       <div
@@ -124,9 +113,11 @@ export function Hero({ content }: { content?: CmsPageContent }) {
         aria-label={slides.length > 1 ? `${activeIndex + 1} de ${slides.length}` : undefined}
         aria-live="polite"
       >
-        <HeroTitle title={activeSlide.title || "Tablas\nPintas"} />
+        <h1>
+          <EditorialTitle title={activeSlide.title} />
+        </h1>
         {activeSlide.hero_subtitle && <p className="hero-title">{activeSlide.hero_subtitle}</p>}
-        <p className="hero-description">{activeSlide.text || FALLBACK_DESCRIPTION}</p>
+        {activeSlide.text && <p className="hero-description">{activeSlide.text}</p>}
         {(activeSlide.has_buttons || (landingCtaLink && landingCtaTitle)) && (
           <div className="hero-actions">
             {firstLink && activeSlide.button1_title && (
@@ -149,7 +140,6 @@ export function Hero({ content }: { content?: CmsPageContent }) {
       </div>
       {isEditorial && (
         <div className="hero-editorial-footer">
-          <span>Arte / Sabor / Presentación</span>
           <span>Desliza para descubrir ↓</span>
         </div>
       )}

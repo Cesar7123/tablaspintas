@@ -2,51 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, Faq } from "@/lib/api";
-
-const fallbackFaqs: Faq[] = [
-  {
-    id: "fallback-1",
-    position: 1,
-    question: "¿Necesito experiencia previa?",
-    answer:
-      "No, el curso está diseñado para todos los niveles. La chef te guía paso a paso desde lo más básico hasta técnicas avanzadas.",
-  },
-  {
-    id: "fallback-2",
-    position: 2,
-    question: "¿Qué pasa si no puedo asistir en vivo?",
-    answer:
-      "No te preocupes. La grabación de la sesión queda disponible para ti y tu certificado se activa igual al finalizar la clase en vivo.",
-  },
-  {
-    id: "fallback-3",
-    position: 3,
-    question: "¿Cuándo recibo mi certificado?",
-    answer:
-      "El certificado PDF está disponible para descargar inmediatamente después de que termina la sesión en vivo, o cuando abres la grabación por primera vez.",
-  },
-  {
-    id: "fallback-4",
-    position: 4,
-    question: "¿Qué materiales necesito?",
-    answer:
-      "Recibirás una lista de materiales sugeridos por correo antes del curso. No es obligatorio tenerlos todos; lo más importante es tu creatividad.",
-  },
-  {
-    id: "fallback-5",
-    position: 5,
-    question: "¿Puedo tomar el curso desde cualquier país?",
-    answer:
-      "Sí, las sesiones son mediante videollamadas y aceptamos pagos internacionales. Solo verifica el huso horario de tu zona.",
-  },
-  {
-    id: "fallback-6",
-    position: 6,
-    question: "¿Hay cupos limitados?",
-    answer:
-      "Sí, cada sesión tiene máximo 25 participantes para garantizar atención personalizada. ¡Reserva tu lugar con tiempo!",
-  },
-];
+import { CardSkeletonGrid } from "@/components/molecules/LoadingSkeletons";
 
 export function FaqSection() {
   const [faqs, setFaqs] = useState<Faq[] | null>(null);
@@ -60,14 +16,24 @@ export function FaqSection() {
         if (active) setFaqs(data.faqs);
       })
       .catch(() => {
-        if (active) setFaqs(fallbackFaqs);
+        if (active) setFaqs([]);
       });
     return () => {
       active = false;
     };
   }, []);
 
-  if (!faqs?.length) return null;
+  if (faqs === null) {
+    return (
+      <section aria-busy="true" className="relative overflow-hidden bg-[#F4EADC] p-5 md:p-12">
+        <div className="mx-auto max-w-4xl">
+          <CardSkeletonGrid count={3} />
+        </div>
+      </section>
+    );
+  }
+
+  if (!faqs.length) return null;
 
   const items = [...faqs].sort((a, b) => a.position - b.position);
 

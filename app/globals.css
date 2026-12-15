@@ -51,6 +51,9 @@
 }
 * {
   box-sizing: border-box;
+  cursor:
+    url("/pointer.svg") 0 0,
+    auto;
 }
 html {
   scroll-behavior: smooth;
@@ -70,7 +73,9 @@ a {
 }
 button,
 a {
-  cursor: pointer;
+  cursor:
+    url("/pointer.svg") 0 0,
+    auto;
 }
 button,
 input,
@@ -723,6 +728,73 @@ select:focus-visible {
     cursive;
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+.trazo-host {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.trazo {
+  position: absolute;
+  z-index: -1;
+  display: none;
+  width: clamp(80px, 6vw, 96px);
+  opacity: 0.9;
+  pointer-events: none;
+  user-select: none;
+}
+.trazo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.trazo[data-place="left-top"] {
+  left: 12px;
+  top: 12%;
+}
+.trazo[data-place="left-bottom"] {
+  left: 12px;
+  bottom: 12%;
+}
+.trazo[data-place="right-top"] {
+  right: 12px;
+  top: 12%;
+}
+.trazo[data-place="right-bottom"] {
+  right: 12px;
+  bottom: 12%;
+}
+.trazo[data-place="left-mid"] {
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.trazo[data-place="right-mid"] {
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+@media (min-width: 1440px) {
+  .trazo {
+    display: block;
+  }
+}
+@media (min-width: 1440px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .trazo {
+      animation: trazo-drift linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+@keyframes trazo-drift {
+  from {
+    translate: 0 -24px;
+  }
+  to {
+    translate: 0 24px;
+  }
 }
 @keyframes rise {
   from {
@@ -3456,7 +3528,9 @@ dialog.enrollment-access-dialog::backdrop {
 .product-state a,
 .product-back {
   color: var(--ember);
-  font: 12px var(--font-subtitle), cursive;
+  font:
+    12px var(--font-subtitle),
+    cursive;
   letter-spacing: 1px;
   text-transform: uppercase;
 }
@@ -3500,11 +3574,15 @@ dialog.enrollment-access-dialog::backdrop {
   border-radius: 999px;
   background: transparent;
   color: var(--ember);
-  font: 12px var(--font-subtitle), cursive;
+  font:
+    12px var(--font-subtitle),
+    cursive;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
 }
 .product-more button:hover:not(:disabled) {
   background: var(--ember);
@@ -3523,7 +3601,9 @@ dialog.enrollment-access-dialog::backdrop {
   border-radius: 14px;
   background: #faf5ed;
   box-shadow: 0 14px 40px #34221b0c;
-  transition: transform 220ms ease, box-shadow 220ms ease;
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease;
 }
 .product-card:hover {
   transform: translateY(-3px);
@@ -3537,7 +3617,9 @@ dialog.enrollment-access-dialog::backdrop {
   overflow: hidden;
   background: var(--beige);
   color: var(--ember);
-  font: 400 2rem var(--font-display), cursive;
+  font:
+    400 2rem var(--font-display),
+    cursive;
 }
 .product-card-media img {
   position: absolute;
@@ -3555,7 +3637,9 @@ dialog.enrollment-access-dialog::backdrop {
   border-radius: 999px;
   background: #fdfbf7ee;
   color: #8c5a32;
-  font: 10px var(--font-subtitle), cursive;
+  font:
+    10px var(--font-subtitle),
+    cursive;
   letter-spacing: 1px;
   text-transform: uppercase;
 }
@@ -3569,7 +3653,9 @@ dialog.enrollment-access-dialog::backdrop {
 .product-card-body h3 {
   margin: 0;
   color: #7a2a28;
-  font: 600 1.18rem/1.25 var(--font-subtitle), cursive;
+  font:
+    600 1.18rem/1.25 var(--font-subtitle),
+    cursive;
 }
 .product-card-body h3 a:hover {
   color: var(--ember);
@@ -3595,7 +3681,9 @@ dialog.enrollment-access-dialog::backdrop {
 }
 .product-card-price {
   color: #3d3530;
-  font: 400 1.4rem var(--font-display), cursive;
+  font:
+    400 1.4rem var(--font-display),
+    cursive;
 }
 .product-card-add,
 .product-detail-add {
@@ -3607,7 +3695,9 @@ dialog.enrollment-access-dialog::backdrop {
   border-radius: 999px;
   background: var(--ember);
   color: #fdfbf7;
-  font: 11px var(--font-subtitle), cursive;
+  font:
+    11px var(--font-subtitle),
+    cursive;
   letter-spacing: 1px;
   text-transform: uppercase;
   cursor: pointer;
@@ -3653,7 +3743,9 @@ dialog.enrollment-access-dialog::backdrop {
   border-radius: 14px;
   background: var(--beige);
   color: var(--ember);
-  font: 400 3rem var(--font-display), cursive;
+  font:
+    400 3rem var(--font-display),
+    cursive;
 }
 .product-detail-media img {
   width: 100%;
@@ -3664,14 +3756,18 @@ dialog.enrollment-access-dialog::backdrop {
 .product-detail-label {
   margin: 0 0 8px;
   color: var(--ember);
-  font: 12px var(--font-subtitle), cursive;
+  font:
+    12px var(--font-subtitle),
+    cursive;
   letter-spacing: 2px;
   text-transform: uppercase;
 }
 .product-detail-info h1 {
   margin: 0 0 16px;
   color: #8c5a32;
-  font: 400 clamp(2.2rem, 4vw, 3.4rem)/1.05 var(--font-display), cursive;
+  font:
+    400 clamp(2.2rem, 4vw, 3.4rem)/1.05 var(--font-display),
+    cursive;
 }
 .product-detail-desc {
   margin: 0 0 24px;
@@ -3697,7 +3793,9 @@ dialog.enrollment-access-dialog::backdrop {
 .product-detail-price {
   margin-right: auto;
   color: #3d3530;
-  font: 400 2rem var(--font-display), cursive;
+  font:
+    400 2rem var(--font-display),
+    cursive;
 }
 .product-detail-price small {
   font-size: 0.9rem;
@@ -3759,7 +3857,9 @@ dialog.enrollment-access-dialog::backdrop {
 .cart-empty h2 {
   margin: 0;
   color: #3d3530;
-  font: 400 1.7rem var(--font-display), cursive;
+  font:
+    400 1.7rem var(--font-display),
+    cursive;
 }
 .cart-empty p {
   margin: 0 0 8px;
@@ -3792,7 +3892,9 @@ dialog.enrollment-access-dialog::backdrop {
   border-radius: 8px;
   background: var(--beige);
   color: var(--ember);
-  font: 400 1.4rem var(--font-display), cursive;
+  font:
+    400 1.4rem var(--font-display),
+    cursive;
 }
 .cart-row-media img {
   width: 100%;
@@ -3805,7 +3907,9 @@ dialog.enrollment-access-dialog::backdrop {
 .cart-row-info h3 {
   margin: 0 0 3px;
   color: #7a2a28;
-  font: 600 1.05rem/1.25 var(--font-subtitle), cursive;
+  font:
+    600 1.05rem/1.25 var(--font-subtitle),
+    cursive;
 }
 .cart-row-info p {
   margin: 0 0 10px;
@@ -3833,7 +3937,9 @@ dialog.enrollment-access-dialog::backdrop {
 }
 .cart-row-total {
   color: #3d3530;
-  font: 400 1.1rem var(--font-display), cursive;
+  font:
+    400 1.1rem var(--font-display),
+    cursive;
   white-space: nowrap;
 }
 

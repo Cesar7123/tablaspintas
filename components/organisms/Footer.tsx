@@ -1,16 +1,17 @@
 import { Brand } from "../atoms/Brand";
-import { homeCopy } from "../../lib/home-copy";
+import { Trazo } from "../atoms/Trazo";
 import type { HomeFooterSection } from "../../lib/api";
 
 export function Footer({ copy }: { copy?: HomeFooterSection }) {
-  const f = copy ?? homeCopy.footer;
   return (
-    <footer className="footer">
+    <footer className="footer trazo-host">
+      <Trazo src="queso_3.svg" place="left-mid" />
+      <Trazo src="tabla.svg" place="right-mid" />
       <a href="#inicio">
         <Brand />
       </a>
-      <p>{f.slogan}</p>
-      <span>{f.copyright}</span>
+      {copy?.slogan && <p>{copy.slogan}</p>}
+      {copy?.copyright && <span>{copy.copyright}</span>}
     </footer>
   );
 }

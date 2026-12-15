@@ -209,6 +209,11 @@ function normalizeMarquee(value: unknown): string[] {
     .filter(Boolean);
 }
 
+function transmissionTime(value: unknown) {
+  const time = new Date(text(value)).getTime();
+  return Number.isFinite(time) ? time : Number.POSITIVE_INFINITY;
+}
+
 function normalizeCourses(value: unknown): Course[] {
   const entries = Array.isArray(value)
     ? value
@@ -217,13 +222,13 @@ function normalizeCourses(value: unknown): Course[] {
       : [];
 
   return entries
-    .filter((course): course is Course => isRecord(course) && !!text(course.id) && !!text(course.title))
-    .sort((a, b) => {
-      const aDate = new Date(a.date_of_transmission).getTime();
-      const bDate = new Date(b.date_of_transmission).getTime();
-      if (!Number.isFinite(aDate) || !Number.isFinite(bDate)) return 0;
-      return aDate - bDate;
-    })
+    .filter(
+      (course): course is Course =>
+        isRecord(course) && !!text(course.id) && !!text(course.title) && course.published !== false,
+    )
+    .sort(
+      (a, b) => transmissionTime(a.date_of_transmission) - transmissionTime(b.date_of_transmission),
+    )
     .slice(0, 3);
 }
 

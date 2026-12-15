@@ -13,7 +13,6 @@ import {
   type CmsSelectedComment,
   type UploadFiles,
 } from "@/lib/api";
-import { homeCopy } from "@/lib/home-copy";
 import { PageHeader } from "../PageHeader";
 import { ImageUpload } from "../ImageUpload";
 import { Button } from "@/components/ui/button";
@@ -75,11 +74,26 @@ type CmsForm = {
 type FormErrors = Record<string, string>;
 
 const EMPTY_HOME_SECTIONS: HomeSectionsForm = {
-  about: { ...homeCopy.about },
-  testimonials: { ...homeCopy.testimonials },
-  courses: { ...homeCopy.courses },
-  contact: { ...homeCopy.contact },
-  footer: { ...homeCopy.footer },
+  about: { eyebrow: "", title: "", description: "" },
+  testimonials: { eyebrow: "", title: "" },
+  courses: {
+    eyebrow: "",
+    title: "",
+    description: "",
+    catalog_eyebrow: "",
+    catalog_title: "",
+    catalog_description: "",
+    catalog_button_title: "",
+  },
+  contact: {
+    eyebrow: "",
+    title: "",
+    description: "",
+    aside_title: "",
+    email: "",
+    location: "",
+  },
+  footer: { slogan: "", copyright: "" },
 };
 
 const EMPTY_FORM: CmsForm = {
@@ -125,7 +139,11 @@ const HOME_SECTION_FIELDS: HomeSectionFieldDef[] = [
     description: "Encabezado de la sección de pilares.",
     fields: [
       { field: "eyebrow", label: "Etiqueta" },
-      { field: "title", label: "Título (usa un salto de línea para destacar la última línea)", multiline: true },
+      {
+        field: "title",
+        label: "Título (usa un salto de línea para destacar la última línea)",
+        multiline: true,
+      },
       { field: "description", label: "Descripción", multiline: true },
     ],
   },
@@ -135,7 +153,11 @@ const HOME_SECTION_FIELDS: HomeSectionFieldDef[] = [
     description: "Encabezado de la sección de testimonios.",
     fields: [
       { field: "eyebrow", label: "Etiqueta" },
-      { field: "title", label: "Título (usa un salto de línea para destacar la última línea)", multiline: true },
+      {
+        field: "title",
+        label: "Título (usa un salto de línea para destacar la última línea)",
+        multiline: true,
+      },
     ],
   },
   {
@@ -144,7 +166,11 @@ const HOME_SECTION_FIELDS: HomeSectionFieldDef[] = [
     description: "Encabezado y llamada de catálogo.",
     fields: [
       { field: "eyebrow", label: "Etiqueta" },
-      { field: "title", label: "Título (usa un salto de línea para destacar la última línea)", multiline: true },
+      {
+        field: "title",
+        label: "Título (usa un salto de línea para destacar la última línea)",
+        multiline: true,
+      },
       { field: "description", label: "Descripción", multiline: true },
       { field: "catalog_eyebrow", label: "Etiqueta de catálogo" },
       { field: "catalog_title", label: "Título de catálogo" },
@@ -158,7 +184,11 @@ const HOME_SECTION_FIELDS: HomeSectionFieldDef[] = [
     description: "Texto del bloque de contacto (el formulario se mantiene intacto).",
     fields: [
       { field: "eyebrow", label: "Etiqueta" },
-      { field: "title", label: "Título (usa un salto de línea para destacar la última línea)", multiline: true },
+      {
+        field: "title",
+        label: "Título (usa un salto de línea para destacar la última línea)",
+        multiline: true,
+      },
       { field: "description", label: "Descripción", multiline: true },
       { field: "aside_title", label: "Texto del lateral", multiline: true },
       { field: "email", label: "Correo" },
@@ -259,7 +289,8 @@ function validateForm(
       (["button1_link", "button2_link"] as const).forEach((field) => {
         const value = slide[field]?.trim() ?? "";
         if (value && !isValidUrl(value)) {
-          errors[`hero_slides.${index}.${field}`] = "Escribe una URL válida o una ruta como /cursos.";
+          errors[`hero_slides.${index}.${field}`] =
+            "Escribe una URL válida o una ruta como /cursos.";
         }
       });
       if (slide.button1_title && !slide.button1_link) {
@@ -340,10 +371,9 @@ export function CmsPanel() {
     };
   }, [page]);
 
-  function updateRoot<K extends keyof Pick<CmsForm, "first_text" | "title" | "subtitle" | "hero_image_url">>(
-    field: K,
-    value: CmsForm[K],
-  ) {
+  function updateRoot<
+    K extends keyof Pick<CmsForm, "first_text" | "title" | "subtitle" | "hero_image_url">,
+  >(field: K, value: CmsForm[K]) {
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => {
       if (!current[field]) return current;
@@ -479,7 +509,10 @@ export function CmsPanel() {
         hero_image_url: heroFile ? undefined : form.hero_image_url.trim(),
         concept_variant: form.concept_variant,
         marquee_labels: isHome
-          ? form.marquee_labels.split("\n").map((label) => label.trim()).filter(Boolean)
+          ? form.marquee_labels
+              .split("\n")
+              .map((label) => label.trim())
+              .filter(Boolean)
           : undefined,
         cta_title: isHome ? form.cta_title.trim() : undefined,
         cta_link: isHome ? form.cta_link.trim() : undefined,
@@ -647,7 +680,10 @@ export function CmsPanel() {
               <>
                 <section aria-labelledby="cms-landing-settings-title" className="grid gap-4">
                   <div>
-                    <h2 id="cms-landing-settings-title" className="font-display text-2xl text-foreground">
+                    <h2
+                      id="cms-landing-settings-title"
+                      className="font-display text-2xl text-foreground"
+                    >
                       Configuración de landing
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -663,7 +699,9 @@ export function CmsPanel() {
                           setForm((current) => ({ ...current, concept_variant: value }))
                         }
                       >
-                        <SelectTrigger id="cms-concept-variant"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id="cms-concept-variant">
+                          <SelectValue />
+                        </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="default">Alternado clásico</SelectItem>
                           <SelectItem value="editorial">Editorial gastronómico</SelectItem>
@@ -676,22 +714,44 @@ export function CmsPanel() {
                       <Textarea
                         id="cms-marquee-labels"
                         value={form.marquee_labels}
-                        onChange={(event) => setForm((current) => ({ ...current, marquee_labels: event.target.value }))}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, marquee_labels: event.target.value }))
+                        }
                         placeholder={"Composición visual\nCursos en vivo\nCertificados"}
                       />
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="cms-cta-title">Texto del CTA</Label>
-                      <Input id="cms-cta-title" value={form.cta_title} onChange={(event) => setForm((current) => ({ ...current, cta_title: event.target.value }))} />
+                      <Input
+                        id="cms-cta-title"
+                        value={form.cta_title}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, cta_title: event.target.value }))
+                        }
+                      />
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="cms-cta-link">Destino del CTA</Label>
-                      <Input id="cms-cta-link" value={form.cta_link} onChange={(event) => setForm((current) => ({ ...current, cta_link: event.target.value }))} aria-invalid={Boolean(errors.cta_link)} />
+                      <Input
+                        id="cms-cta-link"
+                        value={form.cta_link}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, cta_link: event.target.value }))
+                        }
+                        aria-invalid={Boolean(errors.cta_link)}
+                      />
                       <FieldError id="cms-cta-link-error" message={errors.cta_link} />
                     </div>
                   </div>
                   <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm font-medium">
-                    <input type="checkbox" className="size-5 accent-[#b54716]" checked={form.is_visible} onChange={(event) => setForm((current) => ({ ...current, is_visible: event.target.checked }))} />
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-[#b54716]"
+                      checked={form.is_visible}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, is_visible: event.target.checked }))
+                      }
+                    />
                     Mostrar landing publicada
                   </label>
                 </section>
@@ -806,12 +866,17 @@ export function CmsPanel() {
                               onChange={(event) => updateSlide(index, "title", event.target.value)}
                               aria-describedby={`cms-slide-${index}-title-help`}
                             />
-                            <p id={`cms-slide-${index}-title-help`} className="text-xs text-muted-foreground">
+                            <p
+                              id={`cms-slide-${index}-title-help`}
+                              className="text-xs text-muted-foreground"
+                            >
                               Usa un salto de línea para destacar la última línea en el hero.
                             </p>
                           </div>
                           <div className="flex flex-col gap-2">
-                            <Label htmlFor={`cms-slide-${index}-subtitle`}>Subtítulo del hero</Label>
+                            <Label htmlFor={`cms-slide-${index}-subtitle`}>
+                              Subtítulo del hero
+                            </Label>
                             <Input
                               id={`cms-slide-${index}-subtitle`}
                               value={slide.hero_subtitle ?? ""}
@@ -854,7 +919,9 @@ export function CmsPanel() {
                                 value={slide[field] ?? ""}
                                 onChange={(event) => updateSlide(index, field, event.target.value)}
                                 aria-invalid={Boolean(errors[`${prefix}.media`])}
-                                aria-describedby={errors[`${prefix}.media`] ? mediaErrorId : undefined}
+                                aria-describedby={
+                                  errors[`${prefix}.media`] ? mediaErrorId : undefined
+                                }
                                 placeholder="https://… o /uploads/…"
                               />
                             </div>
@@ -879,7 +946,10 @@ export function CmsPanel() {
                               const linkField = `button${buttonNumber}_link` as const;
                               const errorId = `cms-slide-${index}-${linkField}-error`;
                               return (
-                                <div key={buttonNumber} className="grid gap-3 rounded-md bg-card p-3">
+                                <div
+                                  key={buttonNumber}
+                                  className="grid gap-3 rounded-md bg-card p-3"
+                                >
                                   <div className="flex flex-col gap-2">
                                     <Label htmlFor={`cms-slide-${index}-${titleField}`}>
                                       Texto del botón {buttonNumber}
@@ -909,7 +979,10 @@ export function CmsPanel() {
                                       }
                                       placeholder="/cursos"
                                     />
-                                    <FieldError id={errorId} message={errors[`${prefix}.${linkField}`]} />
+                                    <FieldError
+                                      id={errorId}
+                                      message={errors[`${prefix}.${linkField}`]}
+                                    />
                                   </div>
                                 </div>
                               );
@@ -1025,7 +1098,9 @@ export function CmsPanel() {
                             onChange={(event) => updateAbout(index, "title", event.target.value)}
                             aria-invalid={Boolean(errors[`${prefix}.title`])}
                             aria-describedby={
-                              errors[`${prefix}.title`] ? `cms-about-${index}-title-error` : undefined
+                              errors[`${prefix}.title`]
+                                ? `cms-about-${index}-title-error`
+                                : undefined
                             }
                           />
                           <FieldError
@@ -1066,12 +1141,16 @@ export function CmsPanel() {
                           />
                         </div>
                         <div className="flex flex-col gap-2">
-                          <Label htmlFor={`cms-about-${index}-image`}>URL de imagen (opcional)</Label>
+                          <Label htmlFor={`cms-about-${index}-image`}>
+                            URL de imagen (opcional)
+                          </Label>
                           <Input
                             id={`cms-about-${index}-image`}
                             data-field-key={`${prefix}.image_url`}
                             value={section.image_url ?? ""}
-                            onChange={(event) => updateAbout(index, "image_url", event.target.value)}
+                            onChange={(event) =>
+                              updateAbout(index, "image_url", event.target.value)
+                            }
                             aria-invalid={Boolean(errors[`${prefix}.image_url`])}
                             aria-describedby={
                               errors[`${prefix}.image_url`]
@@ -1097,7 +1176,10 @@ export function CmsPanel() {
                     className="grid gap-4 rounded-lg border border-border bg-background/40 p-4"
                   >
                     <div>
-                      <h2 id={`cms-home-${key}-title`} className="font-display text-2xl text-foreground">
+                      <h2
+                        id={`cms-home-${key}-title`}
+                        className="font-display text-2xl text-foreground"
+                      >
                         {label}
                       </h2>
                       <p className="mt-1 text-sm text-muted-foreground">{description}</p>

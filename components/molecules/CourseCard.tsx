@@ -12,6 +12,7 @@ export type CourseCardData = {
 };
 
 export function CourseCard({ course, index }: { course: CourseCardData; index: number }) {
+  const image = resolveAssetUrl(course.image);
   return (
     <article className={`course-card ${course.tone}`}>
       <a
@@ -20,7 +21,7 @@ export function CourseCard({ course, index }: { course: CourseCardData; index: n
         aria-label={`Ver ${course.title}`}
       >
         <div className="course-card-image">
-          <img src={resolveAssetUrl(course.image)} alt="" loading="lazy" />
+          {image && <img src={image} alt="" loading="lazy" />}
         </div>
         <div className="course-card-content">
           <div className="card-top">

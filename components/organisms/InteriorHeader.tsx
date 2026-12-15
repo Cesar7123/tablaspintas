@@ -5,17 +5,17 @@ export function InteriorHeader({
   title,
   description,
 }: {
-  eyebrow: string;
-  title: React.ReactNode;
-  description: string;
+  eyebrow?: string;
+  title?: React.ReactNode;
+  description?: string;
 }) {
   return (
     <>
       <Navigation solid />
       <header className="interior-hero">
-        <p className="eyebrow mustard-text">{eyebrow}</p>
-        <h1>{title}</h1>
-        <p>{description}</p>
+        {eyebrow && <p className="eyebrow mustard-text">{eyebrow}</p>}
+        {title && <h1>{title}</h1>}
+        {description && <p>{description}</p>}
       </header>
     </>
   );

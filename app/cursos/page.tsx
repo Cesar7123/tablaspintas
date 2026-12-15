@@ -13,7 +13,7 @@ export default function CoursesCatalogPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sort, setSort] = useState("newest");
   const [error, setError] = useState("");
-  const [content, setContent] = useState<CmsPageContent | null>(null);
+  const [content, setContent] = useState<CmsPageContent | null | undefined>(undefined);
   const fetchCourses = useCoursesStore((state) => state.fetchCourses);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function CoursesCatalogPage() {
         if (active) setContent(data);
       })
       .catch(() => {
-        // Interior text-only header remains the fallback.
+        if (active) setContent(null);
       });
     return () => {
       active = false;
@@ -62,7 +62,7 @@ export default function CoursesCatalogPage() {
 
   return (
     <>
-      <CatalogHero content={content ?? undefined} />
+      <CatalogHero content={content} />
       <main className="catalog-page">
         <div className="catalog-toolbar">
           <label className="sr-only" htmlFor="course-search">
